@@ -1,4 +1,4 @@
-# Knight Fork Trainer — Project Context
+# Fork Trainer — Project Context
 
 Notes for Claude (or any AI assistant). The player explains ideas, the assistant does the coding. Explain IT things in basic terms. Act as a sparring partner: be critical where it helps, without disagreeing for its own sake.
 
@@ -10,7 +10,15 @@ A personal trainer for the "seeing" skill in chess: recognising very basic knigh
 
 **Keep it clean.** Everything on screen should serve the fork. Don't add clutter, extra pieces, menus, or multi-move puzzles unless the player asks for them.
 
-## Rules of the trainer
+## Structure (since v0.4)
+
+Title screen "Fork Trainer" → six choices: Pawn, Knight, Bishop, Rook, Queen, King Forks → each opens three levels: Basic, Simple, Advanced. Only **Knight · Basic** works so far (the trainer below); every other level shows "Coming soon". Which levels work is the `READY` list in `menu.js`.
+
+Navigation uses the part after `#` in the address (`#knight`, `#knight-basic`), so the browser back button and refreshing work. Opening a trainer resets its score. "← Menu" under the board goes back to that piece's levels.
+
+When building a new trainer: decide with the player what Basic / Simple / Advanced mean for that piece before coding. The current trainer code (`app.js`, `fork.js`) is knight-specific.
+
+## Rules of the Knight · Basic trainer
 
 - Board shows one white knight and two black pieces that can be forked in one knight move.
 - The player drags the knight (or taps knight, then a square).
@@ -35,6 +43,7 @@ Puzzle generator choices (in `fork.js`):
 - `style.css` — board, pieces, feedback colours
 - `fork.js` — pure puzzle logic (no page code), also loadable in Node for tests
 - `pieces/` — piece images and their license
+- `menu.js` — title and level screens, switching screens
 - `app.js` — board drawing, drag/tap input, Web Audio jingles (generated in code, no sound files), score line, sound toggle
 - `tests/logic.js` — checks generated puzzles; `tests/smoke.js` — browser check with Playwright
 
@@ -61,6 +70,7 @@ Version number: `VERSION` in `fork.js`, shown at the bottom of the page. Raise i
 
 - v0.1 looked "extremely good". Player rejected forks that only trade the knight for a defended bishop, and unrealistic pairs (same-colour bishops, two queens). Forks that win a pawn are fine. (v0.2)
 - Player approved v0.2 (merged to main). Asked for the chess.com default look; Unicode pieces looked odd. (v0.3)
+- Player approved v0.3 (merged to main). Asked for a title screen with six piece choices and Basic/Simple/Advanced levels; current trainer = Knight · Basic, the rest placeholders. (v0.4)
 
 ## Testing checklist
 

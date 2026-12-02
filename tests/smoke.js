@@ -10,9 +10,24 @@ const { chromium } = require('playwright');
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   const check = (ok, what) => { if (!ok) errors.push('FAILED: ' + what); };
+  // Click, then give the page a moment to switch screens.
+  const click = async sel => { await page.click(sel); await page.waitForTimeout(150); };
 
   await page.goto('file://' + path.resolve(__dirname, '..', 'index.html'));
   await page.waitForTimeout(300);
+
+  // Title screen -> Knight Forks -> Basic.
+  check(await page.isVisible('#screen-title'), 'title screen shows first');
+  check(await page.locator('#piece-list .choice').count() === 6, 'six piece choices');
+  await click('[data-piece="pawn"]');
+  check(await page.locator('#level-list .choice').count() === 3, 'three levels');
+  check(await page.locator('#level-list .ready').count() === 0, 'pawn levels are not ready yet');
+  await click('#screen-levels .back');
+  await click('[data-piece="knight"]');
+  check((await page.textContent('#levels-heading')) === 'Knight Forks', 'knight levels open');
+  await click('[data-level="knight-basic"]');
+  await page.waitForTimeout(200);
+  check(await page.isVisible('#board'), 'knight basic opens the board');
 
   const box = await page.locator('#board').boundingBox();
   const centre = sq => ({
@@ -74,6 +89,18 @@ const { chromium } = require('playwright');
 
   check(await page.locator('.piece img').evaluateAll(imgs => imgs.length === 3 && imgs.every(i => i.complete && i.naturalWidth > 0)), 'all piece images load');
 
+  await click('#trainer-back');
+  check(await page.isVisible('#screen-levels'), 'menu button goes back to the levels');
+  await click('[data-level="knight-basic"]');
+  check((await page.evaluate(() => window.ForkTrainer.stats)).solved === 0, 'score resets when reopened');
+
+  await page.goto('file://' + path.resolve(__dirname, '..', 'index.html') + '#');
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: path.resolve(__dirname, '..', 'title.png') });
+  await click('[data-piece="knight"]');
+  await page.screenshot({ path: path.resolve(__dirname, '..', 'levels.png') });
+  await click('[data-level="knight-basic"]');
+  await page.waitForTimeout(200);
   await page.screenshot({ path: path.resolve(__dirname, '..', 'screenshot.png') });
   await browser.close();
   console.log(errors.length ? errors.join('\n') : 'Smoke test passed');

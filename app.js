@@ -1,4 +1,5 @@
-// Board, input, sounds and scores for the knight fork trainer. Puzzle rules live in fork.js.
+// Board, input, sounds and scores for the knight fork trainer. Puzzle rules live in fork.js,
+// screens and navigation in menu.js.
 (function () {
   'use strict';
 
@@ -20,6 +21,7 @@
   let locked = false;      // true while feedback is showing
   let selected = false;    // knight picked up by tapping
   let drag = null;
+  let timer = null;        // pending 'next puzzle' or 'reset' step
   let solved = 0, streak = 0;
   let soundOn = true;
   try { soundOn = localStorage.getItem('forkTrainerSound') !== 'off'; } catch (e) { /* storage unavailable */ }
@@ -115,7 +117,7 @@
       for (const t of puzzle.targets) squares[t.sq].classList.add('hit');
       playGood();
       updateStats();
-      setTimeout(newPuzzle, GOOD_PAUSE);
+      timer = setTimeout(newPuzzle, GOOD_PAUSE);
     } else {
       streak = 0;
       squares[sq].classList.add('bad');
@@ -123,7 +125,7 @@
       if (captured) captured.classList.add('hidden');
       playBad();
       updateStats();
-      setTimeout(() => {
+      timer = setTimeout(() => {
         if (captured) captured.classList.remove('hidden');
         clearMarks();
         placePiece(knightEl, puzzle.knight); // slides back to the start square
@@ -247,10 +249,18 @@
 
   buildBoard();
   updateSoundButton();
-  newPuzzle();
 
-  // For the automatic browser check (tests/smoke.js).
+  // Called by menu.js when the trainer screen opens: fresh score, fresh puzzle.
+  function start() {
+    clearTimeout(timer);
+    solved = 0; streak = 0;
+    updateStats();
+    newPuzzle();
+  }
+
+  // Used by menu.js, and by the automatic browser check (tests/smoke.js).
   window.ForkTrainer = {
+    start,
     get puzzle() { return puzzle; },
     get stats() { return { solved, streak }; },
     get locked() { return locked; },

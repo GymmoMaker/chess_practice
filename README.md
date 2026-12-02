@@ -1,6 +1,8 @@
-# Knight Fork Trainer
+# Fork Trainer
 
-A tiny, distraction-free trainer for one chess skill: **spotting knight forks**.
+A tiny, distraction-free trainer for spotting **forks** in chess. The title screen lists six pieces (pawn, knight, bishop, rook, queen, king), each with Basic, Simple and Advanced levels. So far only **Knight Forks · Basic** is playable; the rest say "Coming soon".
+
+## Knight Forks · Basic
 
 The board shows one white knight and two black pieces. Move the knight to the one square where it attacks both black pieces at once.
 
@@ -24,6 +26,7 @@ chess_practice/
 ├── index.html   # Page structure
 ├── style.css    # Board and piece styling
 ├── pieces/     # Piece images (see pieces/LICENSE.md)
+├── menu.js      # Title and level screens
 ├── fork.js      # Puzzle logic: knight moves, fork check, puzzle generator
 ├── app.js       # Board drawing, dragging, sounds, scores
 ├── tests/       # Automatic checks

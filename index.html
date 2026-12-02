@@ -3,19 +3,36 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Knight Fork Trainer</title>
+  <title>Fork Trainer</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main>
+  <!-- Title screen: pick a piece -->
+  <section id="screen-title" class="screen menu" hidden>
+    <h1>Fork Trainer</h1>
+    <div id="piece-list" class="choices pieces-grid"></div>
+  </section>
+
+  <!-- Pick a level for the chosen piece -->
+  <section id="screen-levels" class="screen menu" hidden>
+    <h1 id="levels-heading"></h1>
+    <div id="level-list" class="choices"></div>
+    <a class="back" href="#">← Back</a>
+  </section>
+
+  <!-- The trainer itself -->
+  <main id="screen-trainer" class="screen" hidden>
     <div id="board" aria-label="Chess board"></div>
     <div id="bar">
+      <a id="trainer-back" class="back" href="#">← Menu</a>
       <span id="stats">Solved 0 · Streak 0</span>
       <button id="sound" type="button">Sound on</button>
     </div>
-    <p id="version"></p>
   </main>
+
+  <p id="version"></p>
   <script src="fork.js"></script>
   <script src="app.js"></script>
+  <script src="menu.js"></script>
 </body>
 </html>

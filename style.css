@@ -14,8 +14,8 @@ html, body {
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-main {
-  min-height: 100%;
+.screen {
+  min-height: calc(100% - 24px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -23,6 +23,66 @@ main {
   gap: 10px;
   padding: 10px;
 }
+.screen[hidden] { display: none; }
+
+/* ---------- title and level menus ---------- */
+
+.menu { gap: 28px; }
+
+.menu h1 {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(28px, 6vw, 44px);
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.choices {
+  display: grid;
+  gap: 12px;
+  width: min(92vw, 420px);
+}
+.pieces-grid {
+  grid-template-columns: repeat(2, 1fr);
+  width: min(92vw, 520px);
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 10px;
+  background: #3c3a37;
+  color: #fff;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: none;
+  box-shadow: 0 4px 0 #262421;
+  cursor: pointer;
+}
+.choice:hover { background: #484643; }
+.choice img { width: 44px; height: 44px; }
+.choice.soon { cursor: default; color: #77756f; background: #363431; box-shadow: none; }
+.choice .tag {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 600;
+  color: #77756f;
+}
+.choice.level { justify-content: flex-start; padding: 18px 22px; }
+.choice.level.ready { background: #81b64c; box-shadow: 0 4px 0 #45753c; }
+.choice.level.ready:hover { background: #8fc45a; }
+
+.back {
+  color: #a7a6a2;
+  text-decoration: none;
+  font-size: 14px;
+}
+.back:hover { color: #fff; }
 
 #board {
   position: relative;
@@ -99,4 +159,4 @@ main {
 }
 #sound:hover { border-color: #6a6763; }
 
-#version { margin: 0; font-size: 11px; color: #5a5752; }
+#version { margin: 0; height: 24px; text-align: center; font-size: 11px; color: #5a5752; }
