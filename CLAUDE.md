@@ -1,0 +1,71 @@
+# Knight Fork Trainer — Project Context
+
+Notes for Claude (or any AI assistant). The player explains ideas, the assistant does the coding. Explain IT things in basic terms. Act as a sparring partner: be critical where it helps, without disagreeing for its own sake.
+
+Last updated: 2026-12-02
+
+## Project purpose
+
+A personal trainer for the "seeing" skill in chess: recognising very basic knight forks, over and over. The player found that chess.com and lichess puzzles ramp up too quickly (multi-move lines, complications). This app deliberately stays at the simplest level: one white knight, two black pieces, one move.
+
+**Keep it clean.** Everything on screen should serve the fork. Don't add clutter, extra pieces, menus, or multi-move puzzles unless the player asks for them.
+
+## Rules of the trainer
+
+- Board shows one white knight and two black pieces that can be forked in one knight move.
+- The player drags the knight (or taps knight, then a square).
+- Correct (the knight attacks both black pieces from its new square): positive jingle, then a new puzzle.
+- Wrong (a legal knight move that doesn't fork both): negative jingle, then the same puzzle resets until solved.
+- Dropping on a square the knight can't reach is not a move: the knight slides back silently.
+- Positions need not be legal (no kings for both sides required).
+- Any square that forks both pieces counts as correct, even if a puzzle happens to have more than one.
+
+Puzzle generator choices (in `fork.js`):
+- Black pieces are chosen from king, queen, rook, bishop; at most one king. No black knights (a knight could capture the forking knight back) and no pawns.
+- The knight never attacks a black piece at the start, and the fork square is always empty.
+- The same position is never shown twice in a row.
+
+## Files
+
+- `index.html` — page structure
+- `style.css` — board, pieces, feedback colours
+- `fork.js` — pure puzzle logic (no page code), also loadable in Node for tests
+- `app.js` — board drawing, drag/tap input, Web Audio jingles (generated in code, no sound files), score line, sound toggle
+- `tests/logic.js` — checks generated puzzles; `tests/smoke.js` — browser check with Playwright
+
+No build step, package manager, framework or external dependency. It must keep working by opening `index.html` directly. Pieces are Unicode chess symbols, so there are no image files.
+
+Version number: `VERSION` in `fork.js`, shown at the bottom of the page. Raise it with each new set of changes.
+
+**GitHub is the source of truth.** Inspect the current repository before editing; don't rebuild from conversation snippets.
+
+## Branch workflow
+
+- `main` is the stable, approved version.
+- `preview` is for changes the player has not approved yet. Start new work there.
+- Make focused edits; preserve what works.
+- Push to `preview`, ask the player to test, iterate until approved.
+- Only then merge into `main` (prefer a pull request so the diff is reviewable).
+- Never force-push either branch. Keep commits small and descriptive.
+
+## Preview deployment
+
+`.github/workflows/deploy-preview.yml` publishes the `preview` branch to GitHub Pages on every push to `preview`. GitHub Pages must be set to "Source: GitHub Actions" in the repository settings. After pushing, tell the player to wait for the deployment and refresh.
+
+## Feedback to preserve
+
+- (none yet)
+
+## Testing checklist
+
+Run before every push: `node tests/logic.js && node tests/smoke.js`. These show the logic is sound and that a right and a wrong move behave correctly in a browser; they are not a substitute for the player trying it.
+
+Do not claim something was play-tested unless it was actually run and checked.
+
+## Collaboration rules
+
+1. Read this file and inspect the current branch and recent commits before editing.
+2. Experimental work belongs on `preview`.
+3. Make the smallest sensible change.
+4. Explain what changed and what the player should test.
+5. Update this file when a durable decision or piece of feedback is added. Keep it concise, not a transcript.

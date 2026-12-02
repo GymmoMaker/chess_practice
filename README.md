@@ -1,0 +1,38 @@
+# Knight Fork Trainer
+
+A tiny, distraction-free trainer for one chess skill: **spotting knight forks**.
+
+The board shows one white knight and two black pieces. Move the knight to the one square where it attacks both black pieces at once.
+
+- Right: a happy jingle, and a new position appears.
+- Wrong: a low jingle, and the same position resets until you find it.
+
+Each position is solved in a single knight move. Positions are not meant to be legal chess games; there are no kings for both sides or other pieces, so all the attention goes to the fork.
+
+## Play
+
+Open `index.html` in a modern browser. No installation, build step, or server is needed. The latest preview is also published to GitHub Pages whenever the `preview` branch changes.
+
+Drag the knight to a square, or tap the knight and then tap a square. Dropping the knight on a square it can't reach is ignored, so the knight just slides back without counting as a wrong move.
+
+Browsers only allow sound after your first click or tap on the page.
+
+## Project structure
+
+```text
+chess_practice/
+├── index.html   # Page structure
+├── style.css    # Board and piece styling
+├── fork.js      # Puzzle logic: knight moves, fork check, puzzle generator
+├── app.js       # Board drawing, dragging, sounds, scores
+├── tests/       # Automatic checks
+├── CLAUDE.md    # Notes for the AI assistant
+└── README.md
+```
+
+## Checks
+
+```sh
+node tests/logic.js    # checks thousands of generated puzzles
+node tests/smoke.js    # opens the page in a browser and plays a right and a wrong move (needs Playwright)
+```
