@@ -1,6 +1,6 @@
 # Fork Trainer
 
-A tiny, distraction-free trainer for spotting **forks** in chess. The title screen lists six pieces (pawn, knight, bishop, rook, queen, king), each with Basic, Simple and Advanced levels. So far only **Knight Forks · Basic** is playable; the rest say "Coming soon".
+A tiny, distraction-free trainer for spotting **forks** in chess. The title screen lists six pieces (pawn, knight, bishop, rook, queen, king), each with Basic, Simple and Advanced levels. So far **Knight Forks · Basic** and **Knight Forks · Simple** are playable; the rest say "Coming soon".
 
 ## Knight Forks · Basic
 
@@ -10,6 +10,10 @@ The board shows one white knight and two black pieces. Move the knight to the on
 - Wrong: a low jingle, and the same position resets until you find it.
 
 Each position is solved in a single knight move, and every fork really wins material (at least a pawn) whatever black does next. Forks that only trade the knight for a defended piece are never shown. Positions are not meant to be legal chess games; there are no kings for both sides or other pieces, so all the attention goes to the fork.
+
+## Knight Forks · Simple
+
+Real-looking, legal positions with more pieces on the board. Kings are usually castled behind their pawns and pieces stand where they would in a game. The task is the same: find the knight fork that wins material. There are no tricks, and in every position no other white move wins anything. Only the knight can be moved.
 
 ## Play
 
@@ -27,6 +31,8 @@ chess_practice/
 ├── style.css    # Board and piece styling
 ├── pieces/     # Piece images (see pieces/LICENSE.md)
 ├── menu.js      # Title and level screens
+├── puzzles/     # Ready-made positions for Knight · Simple
+├── tools/       # Chess engine and generator for those positions (Node only)
 ├── fork.js      # Puzzle logic: knight moves, fork check, puzzle generator
 ├── app.js       # Board drawing, dragging, sounds, scores
 ├── tests/       # Automatic checks

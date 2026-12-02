@@ -47,6 +47,42 @@ for (let i = 0; i < N; i++) {
   previous = p;
 }
 
-console.log(errors.length ? errors.join('\n') : `Logic test passed (${N} puzzles)`);
-console.log('Pairs seen:', Object.entries(pairCount).map(([k, v]) => `${k} ${v}`).join(', '));
+console.log('Basic pairs seen:', Object.entries(pairCount).map(([k, v]) => `${k} ${v}`).join(', '));
+
+// --- Knight · Simple puzzle bank ---
+const C = require('../tools/chess.js');
+const G = require('../tools/generate-knight-simple.js');
+const fs = require('fs');
+const win = {};
+new Function('window', fs.readFileSync(require.resolve('../puzzles/knight-simple.js'), 'utf8'))(win);
+const bank = win.KNIGHT_SIMPLE;
+check(bank.length >= 300, 'Simple bank has at least 300 positions');
+check(new Set(bank.map(e => e.split('|')[0])).size === bank.length, 'no duplicate Simple positions');
+for (const entry of bank) {
+  const [fen, sols] = entry.split('|');
+  const b = C.fromFen(fen);
+  const count = p => b.filter(x => x === p).length;
+  check(count('K') === 1 && count('k') === 1, 'one king each: ' + entry);
+  check(count('N') === 1, 'exactly one white knight: ' + entry);
+  check(![...b.slice(0, 8), ...b.slice(56)].some(x => x === 'P' || x === 'p'), 'no pawns on the first or last rank: ' + entry);
+  check(!C.inCheck(b, true) && !C.inCheck(b, false), 'nobody in check: ' + entry);
+  const knight = b.indexOf('N');
+  const moves = C.legalMoves(b, true, false);
+  for (const sq of sols.split(',').map(C.squareIndex)) {
+    check(moves.some(m => m.from === knight && m.to === sq && !m.captured), 'solution is a legal quiet knight move: ' + entry);
+    check(!C.attacked(b, sq, false), 'fork square is safe: ' + entry);
+  }
+}
+// The full check (search for every white move) is slow, so redo it for a random sample.
+const SAMPLE = 30;
+for (let i = 0; i < SAMPLE; i++) {
+  const entry = bank[Math.floor(Math.random() * bank.length)];
+  const [fen, sols] = entry.split('|');
+  const b = C.fromFen(fen);
+  const first = C.squareIndex(sols.split(',')[0]);
+  const again = G.check(b, b.indexOf('N'), first);
+  check(again && again.map(C.squareName).sort().join() === sols.split(',').sort().join(), 'full recheck agrees: ' + entry);
+}
+
+console.log(errors.length ? errors.join('\n') : `Logic test passed (${N} Basic puzzles, ${bank.length} Simple positions, ${SAMPLE} fully rechecked)`);
 process.exit(errors.length ? 1 : 0);

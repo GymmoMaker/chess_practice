@@ -6,17 +6,29 @@ Last updated: 2026-12-02
 
 ## Project purpose
 
-A personal trainer for the "seeing" skill in chess: recognising very basic knight forks, over and over. The player found that chess.com and lichess puzzles ramp up too quickly (multi-move lines, complications). This app deliberately stays at the simplest level: one white knight, two black pieces, one move.
+A personal trainer for the "seeing" skill in chess: recognising forks, over and over, starting with very basic knight forks. The player found that chess.com and lichess puzzles ramp up too quickly (multi-move lines, complications). This app deliberately stays at the simplest level: one white knight, two black pieces, one move.
 
 **Keep it clean.** Everything on screen should serve the fork. Don't add clutter, extra pieces, menus, or multi-move puzzles unless the player asks for them.
 
 ## Structure (since v0.4)
 
-Title screen "Fork Trainer" → six choices: Pawn, Knight, Bishop, Rook, Queen, King Forks → each opens three levels: Basic, Simple, Advanced. Only **Knight · Basic** works so far (the trainer below); every other level shows "Coming soon". Which levels work is the `READY` list in `menu.js`.
+Title screen "Fork Trainer" → six choices: Pawn, Knight, Bishop, Rook, Queen, King Forks → each opens three levels: Basic, Simple, Advanced. Working so far: **Knight · Basic** and **Knight · Simple**; every other level shows "Coming soon".
+
+What the levels mean (player's definitions, apply to every piece):
+- **Basic**: bare basics, positions needn't be legal; only the forking piece and the targets. Pure visualisation of the fork.
+- **Simple**: more pieces, legal positions with pieces in logical places (not scattered randomly), on a representative board. The answer is still just a fork that wins material: no tricks, no gimmicks.
+- **Advanced**: placeholder for trickier positions; the player hasn't defined it yet. Which levels work is the `READY` list in `menu.js`.
 
 Navigation uses the part after `#` in the address (`#knight`, `#knight-basic`), so the browser back button and refreshing work. Opening a trainer resets its score. "← Menu" under the board goes back to that piece's levels.
 
-When building a new trainer: decide with the player what Basic / Simple / Advanced mean for that piece before coding. The current trainer code (`app.js`, `fork.js`) is knight-specific.
+`app.js` plays any level that gives it a puzzle `{ knight, others: [{sq, type, white}], solutions: [squares] }` (see `SOURCES` in `app.js`). Only the white knight can be moved; it can't land on its own pieces. The trainer is still knight-specific; other pieces will need their own input and checks.
+
+## Knight · Simple
+
+- Positions come from a ready-made bank, `puzzles/knight-simple.js` (about 400 entries of `FEN|solution squares`), shown mirrored left-to-right half the time. It's a `.js` file, not `.json`, so it also loads when `index.html` is opened straight from disk.
+- The bank is made offline: `node tools/generate-knight-simple.js COUNT SEED` (about 1 second per position; run two in parallel with different seeds). It uses the small engine in `tools/chess.js` (legal moves, check, material search; no castling or en passant).
+- Every position must pass: legal (one king each, nobody in check, kings apart, no pawns on rank 1/8, bishops on opposite colours); material within a pawn; the fork square is safe and not a capture; the knight hits two of K/Q/R/B; black has no threats of its own; the fork wins at least the exchange (2 points) after black's best defence, but isn't a mate; **no other white move wins anything**. Another knight square only counts as a second solution if it's also a real fork that wins.
+- Placement: kings mostly castled with pawn shields, pawn structures mostly near home, pieces mostly in their own half, similar material for both sides.
 
 ## Rules of the Knight · Basic trainer
 
@@ -43,9 +55,11 @@ Puzzle generator choices (in `fork.js`):
 - `style.css` — board, pieces, feedback colours
 - `fork.js` — pure puzzle logic (no page code), also loadable in Node for tests
 - `pieces/` — piece images and their license
+- `puzzles/knight-simple.js` — the Simple puzzle bank
+- `tools/` — Node-only helpers (chess engine, puzzle bank generator); the page doesn't load them
 - `menu.js` — title and level screens, switching screens
 - `app.js` — board drawing, drag/tap input, Web Audio jingles (generated in code, no sound files), score line, sound toggle
-- `tests/logic.js` — checks generated puzzles; `tests/smoke.js` — browser check with Playwright
+- `tests/logic.js` — checks Basic puzzles and the Simple bank (and fully rechecks a random 30 positions); `tests/smoke.js` — browser check with Playwright
 
 No build step, package manager, framework or external dependency. It must keep working by opening `index.html` directly. Look: chess.com-style green board (`#ebecd0` / `#739552`). Pieces are the "cardinal" SVG set from lichess (CC BY-NC-SA 4.0, credit in `pieces/LICENSE.md`); only the six images used are in `pieces/`. chess.com's own piece artwork isn't freely licensed, so don't copy it.
 
@@ -71,6 +85,7 @@ Version number: `VERSION` in `fork.js`, shown at the bottom of the page. Raise i
 - v0.1 looked "extremely good". Player rejected forks that only trade the knight for a defended bishop, and unrealistic pairs (same-colour bishops, two queens). Forks that win a pawn are fine. (v0.2)
 - Player approved v0.2 (merged to main). Asked for the chess.com default look; Unicode pieces looked odd. (v0.3)
 - Player approved v0.3 (merged to main). Asked for a title screen with six piece choices and Basic/Simple/Advanced levels; current trainer = Knight · Basic, the rest placeholders. (v0.4)
+- Player approved v0.4 (merged to main) and defined Basic / Simple / Advanced (see Structure). Knight · Simple built. (v0.5)
 
 ## Testing checklist
 

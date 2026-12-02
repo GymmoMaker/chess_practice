@@ -18,7 +18,7 @@
     { id: 'advanced', name: 'Advanced' },
   ];
   // Trainers that exist so far. Everything else shows "Coming soon".
-  const READY = new Set(['knight-basic']);
+  const READY = new Set(['knight-basic', 'knight-simple']);
 
   const screens = {
     title: document.getElementById('screen-title'),
@@ -63,10 +63,10 @@
 
   // ---------- trainer screen ----------
 
-  function showTrainer(piece) {
+  function showTrainer(piece, key) {
     document.getElementById('trainer-back').href = '#' + piece.id; // back goes to this piece's levels
     show('trainer');
-    window.ForkTrainer.start();
+    window.ForkTrainer.start(key);
   }
 
   // ---------- routing: read the part after # in the address ----------
@@ -75,7 +75,7 @@
     const hash = location.hash.slice(1);
     const [pieceId, levelId] = hash.split('-');
     const piece = PIECES.find(p => p.id === pieceId);
-    if (piece && levelId && READY.has(hash)) showTrainer(piece);
+    if (piece && levelId && READY.has(hash)) showTrainer(piece, hash);
     else if (piece && !levelId) showLevels(piece);
     else show('title');
   }

@@ -15,9 +15,10 @@
   document.getElementById('version').textContent = 'v' + F.VERSION;
 
   const squares = [];
-  let puzzle = null;
+  let mode = 'knight-basic';
+  let puzzle = null;       // { knight, others: [{ sq, type, white }], solutions: [squares] }
   let knightEl = null;
-  let targetEls = [];
+  let otherEls = [];       // every piece except the white knight
   let locked = false;      // true while feedback is showing
   let selected = false;    // knight picked up by tapping
   let drag = null;
@@ -75,10 +76,57 @@
 
   // ---------- puzzles ----------
 
+  // Basic: made up on the spot by fork.js (bare board, two black pieces).
+  let lastBasic = null;
+  function basicPuzzle() {
+    lastBasic = F.generatePuzzle(lastBasic);
+    return {
+      knight: lastBasic.knight,
+      others: lastBasic.targets.map(t => ({ sq: t.sq, type: t.type, white: false })),
+      solutions: F.solutions(lastBasic),
+    };
+  }
+
+  // Simple: real-looking positions from the ready-made bank in puzzles/knight-simple.js.
+  // Each entry is "board in FEN notation|winning squares". Half the time the board is
+  // mirrored left-to-right, which keeps it a legal position and doubles the variety.
+  let lastSimple = -1;
+  function simplePuzzle() {
+    const bank = window.KNIGHT_SIMPLE;
+    let i;
+    do { i = Math.floor(Math.random() * bank.length); } while (bank.length > 1 && i === lastSimple);
+    lastSimple = i;
+    const [fen, sols] = bank[i].split('|');
+    const flip = Math.random() < 0.5;
+    const fix = sq => (flip ? (sq & ~7) | (7 - (sq % 8)) : sq);
+    const pieces = [];
+    fen.split('/').forEach((row, r) => {
+      let f = 0;
+      for (const ch of row) {
+        if (/\d/.test(ch)) { f += Number(ch); continue; }
+        pieces.push({ sq: fix((7 - r) * 8 + f), type: ch.toLowerCase(), white: ch === ch.toUpperCase() });
+        f++;
+      }
+    });
+    const knight = pieces.find(p => p.white && p.type === 'n');
+    return {
+      knight: knight.sq,
+      others: pieces.filter(p => p !== knight),
+      solutions: sols.split(',').map(n => fix(n.charCodeAt(0) - 97 + (Number(n[1]) - 1) * 8)),
+    };
+  }
+
+  const SOURCES = { 'knight-basic': basicPuzzle, 'knight-simple': simplePuzzle };
+
+  // Squares the knight may move to: knight jumps, not onto its own pieces.
+  function knightMoves() {
+    return F.knightTargets(puzzle.knight).filter(sq => !puzzle.others.some(p => p.white && p.sq === sq));
+  }
+
   function newPuzzle() {
-    puzzle = F.generatePuzzle(puzzle);
-    for (const el of targetEls) el.remove();
-    targetEls = puzzle.targets.map(t => makePiece(t.type, 'black', t.sq));
+    puzzle = SOURCES[mode]();
+    for (const el of otherEls) el.remove();
+    otherEls = puzzle.others.map(p => makePiece(p.type, p.white ? 'white' : 'black', p.sq));
     if (!knightEl) {
       knightEl = makePiece('n', 'white', puzzle.knight);
       knightEl.addEventListener('pointerdown', onKnightDown);
@@ -103,7 +151,7 @@
   function tryMove(sq, dropped) {
     selected = false;
     clearMarks();
-    if (sq === null || sq === puzzle.knight || !F.knightTargets(puzzle.knight).includes(sq)) {
+    if (sq === null || !knightMoves().includes(sq)) {
       // Not a knight move: slide back (or stay), no sound, not counted.
       placePiece(knightEl, puzzle.knight);
       return;
@@ -111,17 +159,20 @@
     locked = true;
     if (dropped) jumpKnight(sq); else placePiece(knightEl, sq);
 
-    if (F.isFork(sq, puzzle)) {
+    if (puzzle.solutions.includes(sq)) {
       solved++; streak++;
       squares[sq].classList.add('good');
-      for (const t of puzzle.targets) squares[t.sq].classList.add('hit');
+      // outline the forked pieces (pawns only when the fork is on a pawn)
+      const hit = puzzle.others.filter(p => !p.white && F.knightAttacks(sq, p.sq));
+      const big = hit.filter(p => p.type !== 'p');
+      for (const p of big.length >= 2 ? big : hit) squares[p.sq].classList.add('hit');
       playGood();
       updateStats();
       timer = setTimeout(newPuzzle, GOOD_PAUSE);
     } else {
       streak = 0;
       squares[sq].classList.add('bad');
-      const captured = targetEls.find((el, i) => puzzle.targets[i].sq === sq);
+      const captured = otherEls.find((el, i) => puzzle.others[i].sq === sq);
       if (captured) captured.classList.add('hidden');
       playBad();
       updateStats();
@@ -251,8 +302,9 @@
   updateSoundButton();
 
   // Called by menu.js when the trainer screen opens: fresh score, fresh puzzle.
-  function start() {
+  function start(which) {
     clearTimeout(timer);
+    mode = which;
     solved = 0; streak = 0;
     updateStats();
     newPuzzle();
@@ -262,6 +314,7 @@
   window.ForkTrainer = {
     start,
     get puzzle() { return puzzle; },
+    knightMoves: () => knightMoves(),
     get stats() { return { solved, streak }; },
     get locked() { return locked; },
   };
