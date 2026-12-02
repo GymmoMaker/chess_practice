@@ -21,7 +21,11 @@ A personal trainer for the "seeing" skill in chess: recognising very basic knigh
 - Any square that forks both pieces counts as correct, even if a puzzle happens to have more than one.
 
 Puzzle generator choices (in `fork.js`):
-- Black pieces are chosen from king, queen, rook, bishop; at most one king. No black knights (a knight could capture the forking knight back) and no pawns.
+- **Every fork must really win material** (at least a pawn) against black's best one-move defence: saving one piece, guarding the other (so NxB, RxN is just a trade and doesn't count), or stepping the king out of check. `forkGain` works this out; pieces count P1 N3 B3 R5 Q9. Mate/stalemate positions are skipped.
+- If the knight can double-attack from more than one square, every one of those squares must also win, so any double attack the player finds is correct.
+- Allowed pairs: K+Q, K+R, K+B, K+P, Q+R, R+R, R+B, R+P, B+P (`PAIRS`).
+- Left out: two queens, two pawns (unrealistic); two bishops (a knight's two fork squares are always the same colour, so always same-coloured bishops); Q+B and Q+P (never wins, the queen escapes while guarding); black knights (could take the forking knight).
+- Black pawns only on ranks 3-7.
 - The knight never attacks a black piece at the start, and the fork square is always empty.
 - The same position is never shown twice in a row.
 
@@ -54,7 +58,7 @@ Version number: `VERSION` in `fork.js`, shown at the bottom of the page. Raise i
 
 ## Feedback to preserve
 
-- (none yet)
+- v0.1 looked "extremely good". Player rejected forks that only trade the knight for a defended bishop, and unrealistic pairs (same-colour bishops, two queens). Forks that win a pawn are fine. (v0.2)
 
 ## Testing checklist
 

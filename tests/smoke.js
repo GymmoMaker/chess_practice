@@ -72,6 +72,8 @@ const { chromium } = require('playwright');
   after = await state();
   check(after.stats.solved === 2, 'tap-tap move works');
 
+  check(!(await page.locator('.piece').allTextContents()).some(t => t.includes('undefined')), 'no missing piece symbols');
+
   await page.screenshot({ path: path.resolve(__dirname, '..', 'screenshot.png') });
   await browser.close();
   console.log(errors.length ? errors.join('\n') : 'Smoke test passed');

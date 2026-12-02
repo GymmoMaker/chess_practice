@@ -7,7 +7,7 @@ The board shows one white knight and two black pieces. Move the knight to the on
 - Right: a happy jingle, and a new position appears.
 - Wrong: a low jingle, and the same position resets until you find it.
 
-Each position is solved in a single knight move. Positions are not meant to be legal chess games; there are no kings for both sides or other pieces, so all the attention goes to the fork.
+Each position is solved in a single knight move, and every fork really wins material (at least a pawn) whatever black does next. Forks that only trade the knight for a defended piece are never shown. Positions are not meant to be legal chess games; there are no kings for both sides or other pieces, so all the attention goes to the fork.
 
 ## Play
 

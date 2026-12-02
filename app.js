@@ -3,7 +3,7 @@
   'use strict';
 
   const F = window.Fork;
-  const GLYPHS = { n: '♞', k: '♚', q: '♛', r: '♜', b: '♝' };
+  const GLYPHS = { n: '♞', k: '♚', q: '♛', r: '♜', b: '♝', p: '♟' };
   const TEXT_STYLE = '︎'; // ask for the plain symbol, not an emoji
   const GOOD_PAUSE = 850;  // ms to show a correct fork before the next puzzle
   const BAD_PAUSE = 650;   // ms to show a wrong move before resetting
