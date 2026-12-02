@@ -72,7 +72,7 @@ const { chromium } = require('playwright');
   after = await state();
   check(after.stats.solved === 2, 'tap-tap move works');
 
-  check(!(await page.locator('.piece').allTextContents()).some(t => t.includes('undefined')), 'no missing piece symbols');
+  check(await page.locator('.piece img').evaluateAll(imgs => imgs.length === 3 && imgs.every(i => i.complete && i.naturalWidth > 0)), 'all piece images load');
 
   await page.screenshot({ path: path.resolve(__dirname, '..', 'screenshot.png') });
   await browser.close();

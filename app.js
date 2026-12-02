@@ -3,8 +3,8 @@
   'use strict';
 
   const F = window.Fork;
-  const GLYPHS = { n: '♞', k: '♚', q: '♛', r: '♜', b: '♝', p: '♟' };
-  const TEXT_STYLE = '︎'; // ask for the plain symbol, not an emoji
+  // Piece images in pieces/ (see pieces/LICENSE.md). w = white, b = black.
+  const pieceImage = (type, color) => `pieces/${color === 'white' ? 'w' : 'b'}${type.toUpperCase()}.svg`;
   const GOOD_PAUSE = 850;  // ms to show a correct fork before the next puzzle
   const BAD_PAUSE = 650;   // ms to show a wrong move before resetting
 
@@ -48,7 +48,12 @@
   function makePiece(type, color, sq) {
     const el = document.createElement('div');
     el.className = 'piece ' + color;
-    el.textContent = GLYPHS[type] + TEXT_STYLE;
+    el.dataset.piece = type;
+    const img = document.createElement('img');
+    img.src = pieceImage(type, color);
+    img.alt = (color === 'white' ? 'white ' : 'black ') + { n: 'knight', k: 'king', q: 'queen', r: 'rook', b: 'bishop', p: 'pawn' }[type];
+    img.draggable = false;
+    el.appendChild(img);
     placePiece(el, sq);
     board.appendChild(el);
     return el;

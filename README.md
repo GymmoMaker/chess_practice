@@ -23,6 +23,7 @@ Browsers only allow sound after your first click or tap on the page.
 chess_practice/
 ├── index.html   # Page structure
 ├── style.css    # Board and piece styling
+├── pieces/     # Piece images (see pieces/LICENSE.md)
 ├── fork.js      # Puzzle logic: knight moves, fork check, puzzle generator
 ├── app.js       # Board drawing, dragging, sounds, scores
 ├── tests/       # Automatic checks
@@ -36,3 +37,7 @@ chess_practice/
 node tests/logic.js    # checks thousands of generated puzzles
 node tests/smoke.js    # opens the page in a browser and plays a right and a wrong move (needs Playwright)
 ```
+
+## Credits
+
+Piece images: "cardinal" set by sadsnake1, from lichess.org, licensed CC BY-NC-SA 4.0. See `pieces/LICENSE.md`.

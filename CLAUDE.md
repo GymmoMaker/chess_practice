@@ -34,10 +34,11 @@ Puzzle generator choices (in `fork.js`):
 - `index.html` — page structure
 - `style.css` — board, pieces, feedback colours
 - `fork.js` — pure puzzle logic (no page code), also loadable in Node for tests
+- `pieces/` — piece images and their license
 - `app.js` — board drawing, drag/tap input, Web Audio jingles (generated in code, no sound files), score line, sound toggle
 - `tests/logic.js` — checks generated puzzles; `tests/smoke.js` — browser check with Playwright
 
-No build step, package manager, framework or external dependency. It must keep working by opening `index.html` directly. Pieces are Unicode chess symbols, so there are no image files.
+No build step, package manager, framework or external dependency. It must keep working by opening `index.html` directly. Look: chess.com-style green board (`#ebecd0` / `#739552`). Pieces are the "cardinal" SVG set from lichess (CC BY-NC-SA 4.0, credit in `pieces/LICENSE.md`); only the six images used are in `pieces/`. chess.com's own piece artwork isn't freely licensed, so don't copy it.
 
 Version number: `VERSION` in `fork.js`, shown at the bottom of the page. Raise it with each new set of changes.
 
@@ -59,6 +60,7 @@ Version number: `VERSION` in `fork.js`, shown at the bottom of the page. Raise i
 ## Feedback to preserve
 
 - v0.1 looked "extremely good". Player rejected forks that only trade the knight for a defended bishop, and unrealistic pairs (same-colour bishops, two queens). Forks that win a pawn are fine. (v0.2)
+- Player approved v0.2 (merged to main). Asked for the chess.com default look; Unicode pieces looked odd. (v0.3)
 
 ## Testing checklist
 

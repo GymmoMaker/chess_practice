@@ -1,6 +1,6 @@
 :root {
-  --light: #f0d9b5;
-  --dark: #b58863;
+  --light: #ebecd0;
+  --dark: #739552;
   --size: min(92vw, calc(100vh - 80px), 640px);
 }
 
@@ -9,8 +9,8 @@
 html, body {
   margin: 0;
   height: 100%;
-  background: #262421;
-  color: #9a9690;
+  background: #302e2b;
+  color: #a7a6a2;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
@@ -45,15 +45,15 @@ main {
 
 /* Feedback colours laid over a square */
 .sq::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
-.sq.from::after { background: rgba(155, 199, 0, 0.35); }
+.sq.from::after { background: rgba(255, 255, 51, 0.5); }
 .sq.good::after { background: rgba(60, 170, 70, 0.7); }
 .sq.bad::after { background: rgba(210, 60, 50, 0.65); }
 .sq.hit::after { box-shadow: inset 0 0 0 calc(var(--size) / 100) rgba(60, 170, 70, 0.95); }
 
 .coord {
   position: absolute;
-  font-size: calc(var(--size) / 46);
-  font-weight: 600;
+  font-size: calc(var(--size) / 40);
+  font-weight: 700;
   pointer-events: none;
 }
 .coord.file { right: 5%; bottom: 2%; }
@@ -65,27 +65,17 @@ main {
   position: absolute;
   width: 12.5%;
   height: 12.5%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: "Segoe UI Symbol", "DejaVu Sans", "Noto Sans Symbols 2", "Arial Unicode MS", serif;
-  font-size: calc(var(--size) / 8 * 0.82);
-  line-height: 1;
   pointer-events: none;
   transition: left 0.18s ease, top 0.18s ease, opacity 0.25s ease;
 }
-.piece.black {
-  color: #111;
-  text-shadow: 0 0 2px rgba(255, 255, 255, 0.35);
+.piece img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  -webkit-user-drag: none;
 }
-.piece.white {
-  color: #fff;
-  -webkit-text-stroke: calc(var(--size) / 300) #111;
-  paint-order: stroke fill;
-  pointer-events: auto;
-  cursor: grab;
-  z-index: 2;
-}
+.piece.white { pointer-events: auto; cursor: grab; z-index: 2; }
 .piece.dragging { cursor: grabbing; z-index: 5; transition: none; }
 .piece.instant { transition: none; }
 .piece.hidden { opacity: 0; }
