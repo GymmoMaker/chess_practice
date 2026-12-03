@@ -72,6 +72,7 @@ for (const entry of bank) {
   check(!why.length, 'could come from a real game (' + why.join('; ') + '): ' + entry);
   check(!Plausible.problems(mirror(b)).length, 'mirrored version could come from a real game: ' + entry);
   const knight = b.indexOf('N');
+  check(!C.attacked(b, knight, false), 'knight not under attack at the start: ' + entry);
   const moves = C.legalMoves(b, true, false);
   for (const sq of sols.split(',').map(C.squareIndex)) {
     check(moves.some(m => m.from === knight && m.to === sq && !m.captured), 'solution is a legal quiet knight move: ' + entry);
