@@ -1,0 +1,61 @@
+// Draw a few random positions from the Knight · Simple bank (or a generator output file) as one PNG,
+// to show the player before pushing. Unmirrored, with the answer under each board. Needs Playwright.
+//   node tools/sample-image.js OUT.png [COUNT=12] [SEED=1] [FILE]
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const { chromium } = require('playwright');
+
+const [out = 'sample.png', count = 12, seed = 1, file] = process.argv.slice(2);
+const repo = path.join(__dirname, '..');
+
+function load() {
+  if (file) return fs.readFileSync(file, 'utf8').trim().split('\n');
+  const win = {};
+  new Function('window', fs.readFileSync(path.join(repo, 'puzzles', 'knight-simple.js'), 'utf8'))(win);
+  return win.KNIGHT_SIMPLE;
+}
+
+const lines = load();
+let x = Number(seed);
+const rnd = () => (x = (x * 9301 + 49297) % 233280) / 233280;
+const picks = new Set();
+while (picks.size < Math.min(Number(count), lines.length)) picks.add(Math.floor(rnd() * lines.length));
+
+const img = p => 'file://' + path.join(repo, 'pieces', (p === p.toUpperCase() ? 'w' : 'b') + p.toUpperCase() + '.svg');
+const cell = (r, f, p) =>
+  `<div style="width:32px;height:32px;background:${(r + f) % 2 === 0 ? '#ebecd0' : '#739552'}">` +
+  (p ? `<img src="${img(p)}" style="width:32px;height:32px">` : '') + '</div>';
+
+let html = '<html><body style="margin:0;background:#fff;font-family:sans-serif">' +
+  '<div style="display:grid;grid-template-columns:repeat(4,264px);gap:14px;padding:14px">';
+for (const i of picks) {
+  const [fen, sols] = lines[i].split('|');
+  let cells = '';
+  fen.split('/').forEach((row, r) => {
+    let f = 0;
+    for (const ch of row) {
+      if (/\d/.test(ch)) for (let k = 0; k < Number(ch); k++) cells += cell(r, f++, null);
+      else cells += cell(r, f++, ch);
+    }
+  });
+  const back = Number(sols[4]) < Number(sols[1]) ? ' (backward)' : '';
+  const two = (fen.match(/N/g) || []).length === 2 ? ' · 2 knights' : '';
+  html += `<div><div style="display:grid;grid-template-columns:repeat(8,32px);border:4px solid #333;width:256px">${cells}</div>` +
+    `<div style="font-size:12px;margin-top:4px">#${i + 1} · answer: N${sols.replace(/,/g, ' or N')}${back}${two}</div></div>`;
+}
+html += '</div></body></html>';
+
+(async () => {
+  const tmp = path.join(os.tmpdir(), 'fork-trainer-sample.html');
+  fs.writeFileSync(tmp, html);
+  const browser = await chromium.launch();
+  const page = await browser.newPage({ viewport: { width: 1140, height: 900 } });
+  await page.goto('file://' + tmp);
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: out, fullPage: true });
+  await browser.close();
+  console.log('wrote ' + out);
+})();

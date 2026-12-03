@@ -135,7 +135,7 @@ html, body {
   pointer-events: none;
   -webkit-user-drag: none;
 }
-.piece.white { pointer-events: auto; cursor: grab; z-index: 2; }
+.piece.movable { pointer-events: auto; cursor: grab; z-index: 2; } /* the white knights */
 .piece.dragging { cursor: grabbing; z-index: 5; transition: none; }
 .piece.instant { transition: none; }
 .piece.hidden { opacity: 0; }

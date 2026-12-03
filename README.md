@@ -13,7 +13,9 @@ Each position is solved in a single knight move, and every fork really wins mate
 
 ## Knight Forks · Simple
 
-Real-looking, legal positions with more pieces on the board. Kings are usually castled behind their pawns and pieces stand where they would in a game. The task is the same: find the knight fork that wins material. There are no tricks, and in every position no other white move wins anything. Only the knight can be moved.
+Real-looking, legal positions with more pieces on the board, checked to be the kind of position that could come from a real game (pieces could have got where they are, pawns fit the stage of the game). Kings are usually castled behind their pawns and pieces stand where they would in a game. The task is the same: find the knight fork that wins material. No other white move wins anything, and black can never simply win your knight, so the puzzle is about seeing the fork, not saving a piece.
+
+Forks go forwards and backwards, and many positions have two white knights. Both can be moved; only the right knight on the right square counts. At most 40% of forks involve the king. Background: `docs/decisions.md`.
 
 ## Play
 
@@ -32,7 +34,8 @@ chess_practice/
 ├── pieces/     # Piece images (see pieces/LICENSE.md)
 ├── menu.js      # Title and level screens
 ├── puzzles/     # Ready-made positions for Knight · Simple
-├── tools/       # Chess engine and generator for those positions (Node only)
+├── tools/       # Chess engine, real-game checks, generator, audit and sample image (Node only)
+├── docs/        # Design decisions
 ├── fork.js      # Puzzle logic: knight moves, fork check, puzzle generator
 ├── app.js       # Board drawing, dragging, sounds, scores
 ├── tests/       # Automatic checks

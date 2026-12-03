@@ -2,7 +2,7 @@
 
 Notes for Claude (or any AI assistant). The player explains ideas, the assistant does the coding. Explain IT things in basic terms. Act as a sparring partner: be critical where it helps, without disagreeing for its own sake.
 
-Last updated: 2026-12-02
+Last updated: 2026-12-03
 
 ## Project purpose
 
@@ -21,14 +21,33 @@ What the levels mean (player's definitions, apply to every piece):
 
 Navigation uses the part after `#` in the address (`#knight`, `#knight-basic`), so the browser back button and refreshing work. Opening a trainer resets its score. "← Menu" under the board goes back to that piece's levels.
 
-`app.js` plays any level that gives it a puzzle `{ knight, others: [{sq, type, white}], solutions: [squares] }` (see `SOURCES` in `app.js`). Only the white knight can be moved; it can't land on its own pieces. The trainer is still knight-specific; other pieces will need their own input and checks.
+`app.js` plays any level that gives it a puzzle `{ knights: [squares], others: [{sq, type, white}], solutions: [{from, to}] }` (see `SOURCES` in `app.js`). Every white knight can be moved (Simple positions may have two); a move only counts if it's one of the solutions, so moving the wrong knight is a wrong move. Knights can't land on their own pieces. The trainer is still knight-specific; other pieces will need their own input and checks.
 
 ## Knight · Simple
 
-- Positions come from a ready-made bank, `puzzles/knight-simple.js` (about 400 entries of `FEN|solution squares`), shown mirrored left-to-right half the time. It's a `.js` file, not `.json`, so it also loads when `index.html` is opened straight from disk.
-- The bank is made offline: `node tools/generate-knight-simple.js COUNT SEED` (about 1 second per position; run two in parallel with different seeds). It uses the small engine in `tools/chess.js` (legal moves, check, material search; no castling or en passant).
-- Every position must pass: legal (one king each, nobody in check, kings apart, no pawns on rank 1/8, bishops on opposite colours); material within a pawn; the fork square is safe and not a capture; the knight hits two of K/Q/R/B; black has no threats of its own; the fork wins at least the exchange (2 points) after black's best defence, but isn't a mate; **no other white move wins anything**. Another knight square only counts as a second solution if it's also a real fork that wins.
-- Placement: kings mostly castled with pawn shields, pawn structures mostly near home, pieces mostly in their own half, similar material for both sides.
+- Positions come from a ready-made bank, `puzzles/knight-simple.js` (about 400 entries of `FEN|winning knight moves`, e.g. `...|d3-e5`), shown mirrored left-to-right half the time. It's a `.js` file, not `.json`, so it also loads when `index.html` is opened straight from disk.
+- The bank is made offline: `node tools/generate-knight-simple.js COUNT SEED [BACK_SHARE TWO_SHARE]` (seconds per position, much slower for the backward and two-knight quotas; run two in parallel with different seeds). It uses the small engine in `tools/chess.js` (legal moves, check, material search; no castling or en passant).
+- Every position must pass: legal (one king each, nobody in check, kings apart, no pawns on rank 1/8, bishops on opposite colours); material within a pawn; the fork square is safe and not a capture; the knight hits two of K/Q/R/B; black has no threats of its own; black can't win the white knight at the start (v0.8: attacked by a pawn, or not protected enough; attacked but safely protected is fine — `exchangeGain` in `tools/chess.js`); the fork wins at least the exchange (2 points) after black's best defence, but isn't a mate; **no other white move wins anything**. Another knight square only counts as a second solution if it's also a real fork that wins.
+- **Could it have come from a real game?** (`tools/plausible.js`, rules of thumb, not a full proof): a bishop away from home needs one of its two pawns moved (c1: b2/d2, f1: e2/g2, same for c8/f8); rooks/queens off the back rank need at least one 2nd-rank pawn moved; pawns that switched files or are doubled need captures, never more than the enemy units missing; no extra pieces (no promotions); a king on g1/h1 (or a1/b1) can't have that corner's rook still beside it. **Game stage** (v0.7, once 4+ pieces are off the board): at most 5 pawns per side still at home (4 once 8+ pieces are traded), the d- and e-pawn not both at home, and at least one pawn past its 3rd rank. This removes "middlegame pieces with opening pawns" positions. The rules give the same answer for the mirrored board. Added in v0.6, after 116 of the 401 old positions failed them; the game-stage rules failed 332 of the v0.6 bank.
+- **Fork variety**: at most 40% of positions are king forks (`KING_SHARE`); the rest fork two of Q/R/B. Player asked for this in v0.6 (before: about 64% king forks).
+- **Knight direction and number** (v0.9): at least 30% of forks are backward knight moves (`BACK_SHARE`; before: 14 of 410), and at least 40% of positions have two white knights (`TWO_SHARE`; before: none). Either knight may be moved; only the forking one solves it. Neither white knight may be winnable by black at the start.
+- Placement: kings mostly castled with pawn shields (mostly at home), d/e pawns nearly always moved, other pawns a mix of home and advanced, pieces mostly in their own half, similar material for both sides.
+
+## Making positions look real (applies to every future generator)
+
+Lessons from Knight · Simple (v0.6–v0.9); the full reasoning, numbers and rejected options are in `docs/decisions.md`. Use them for every new level, piece or puzzle type (not just forks), so the player doesn't have to catch the same problems again.
+
+- **Legal is not enough; the player wants positions that could plausibly come from a real game.** Run every generated position through `tools/plausible.js` (it doesn't depend on the puzzle type). Add rules there rather than in one generator, so all generators get them.
+- **Fix the generator, don't just filter.** A filter that rejects most candidates hides the fact that the generator's choices are unrealistic. When a new rule rejects a lot, change how pieces/pawns are placed too.
+- **Audit the whole bank before showing it** (`node tools/audit-bank.js`), not just a few examples: count how many positions break each rule and report the numbers. A problem the player spots in one puzzle usually affects many (v0.7: 332 of 410).
+- **Keep the "game stage" consistent**: the pieces, the pawns and the material should all fit the same moment of a game. Many pieces traded or well developed → pawns have moved too (central pawns first); untouched pawns → it's still the opening. Don't mix opening pawns with middlegame/endgame pieces.
+- **Check what blocked pieces need**: bishops need their pawns moved, rooks/queens need a way off the back rank, a castled king has its rook beside it, pawns on new files need captures, no promotions.
+- **Watch the mix of answers**, not just correctness: count puzzle types (e.g. king forks were 64% before the cap; 396 of 410 forks went forward; no position had a second knight). Set a target share when one type dominates. Ask "which way does the solution go, which pieces are always/never there?" — patterns the player can learn without seeing the motif spoil the training.
+- **Mirroring**: the trainer mirrors boards left-to-right, so every rule must give the same answer for the mirrored board (tested in `tests/logic.js`).
+- **Show the player a picture before pushing**: a 12-position sample image, unmirrored, with answers (`node tools/sample-image.js OUT.png`, needs Playwright). Look at it critically yourself first and mention the oddities that remain.
+- **Check that the motif being trained is what the player has to see.** The engine only measures whether a move wins; it doesn't know *why*. v0.8: in 22 of 410 positions black could win the white knight at the start (e.g. a pawn attacking it), so "save the knight" was part of the puzzle. A knight that's attacked but safely protected is fine. Ask which extra ideas are allowed. The player *likes* a slightly richer position where the fork works because of a second idea (e.g. the fork plus a hanging piece) — keep those. What the player doesn't want is a different motif being the main thing to spot (like avoiding material loss); the trainer is about visualising the motif.
+- **When the player corrects a rule, re-check what the first version removed**: v0.8's first attempt banned every attacked knight; 139 good positions had to come back.
+- These are rules of thumb, not proof. Known gaps: pieces sliding past a king on the back rank, odd corners (a queen tucked into a8 behind a rook). Add a rule when the player flags something.
 
 ## Rules of the Knight · Basic trainer
 
@@ -56,7 +75,8 @@ Puzzle generator choices (in `fork.js`):
 - `fork.js` — pure puzzle logic (no page code), also loadable in Node for tests
 - `pieces/` — piece images and their license
 - `puzzles/knight-simple.js` — the Simple puzzle bank
-- `tools/` — Node-only helpers (chess engine, puzzle bank generator); the page doesn't load them
+- `tools/` — Node-only helpers; the page doesn't load them: `chess.js` (engine), `plausible.js` ("real game" checks), `generate-knight-simple.js` (bank generator), `audit-bank.js` (rule failures and puzzle mix), `sample-image.js` (12-position picture)
+- `docs/decisions.md` — why the Simple bank looks the way it does (v0.6–v0.9): what was noticed, measured, changed and rejected
 - `menu.js` — title and level screens, switching screens
 - `app.js` — board drawing, drag/tap input, Web Audio jingles (generated in code, no sound files), score line, sound toggle
 - `tests/logic.js` — checks Basic puzzles and the Simple bank (and fully rechecks a random 30 positions); `tests/smoke.js` — browser check with Playwright
@@ -86,6 +106,11 @@ Version number: `VERSION` in `fork.js`, shown at the bottom of the page. Raise i
 - Player approved v0.2 (merged to main). Asked for the chess.com default look; Unicode pieces looked odd. (v0.3)
 - Player approved v0.3 (merged to main). Asked for a title screen with six piece choices and Basic/Simple/Advanced levels; current trainer = Knight · Basic, the rest placeholders. (v0.4)
 - Player approved v0.4 (merged to main) and defined Basic / Simple / Advanced (see Structure). Knight · Simple built. (v0.5)
+- Player spotted impossible Simple positions (black f8 bishop out with e7 and g7 still home) and too many king forks: added "real game" checks and a king-fork cap, bank regenerated. (v0.6)
+- Player liked the v0.6 sample, then noticed possible-but-unlikely positions: pieces well developed and traded while long pawn chains sat untouched. Added the game-stage rules and moved generated pawns further up the board. (v0.7)
+- Player found a v0.7 puzzle where the fork itself only traded N for a protected B; it won because the knight move also escaped a pawn attack, which left a black knight hanging. The player likes slightly richer ideas like that, but not "avoid losing the knight" as the main point: black now can never win the knight at the start. A knight that's attacked but protected is fine (first attempt wrongly banned every attack). (v0.8)
+- Player noticed every fork moved the knight forwards and every position had one white knight; asked for backward forks and two knights, as in real games. Both white knights are movable. (v0.9)
+- Player approved v0.6–v0.9 (merged to main).
 
 ## Testing checklist
 

@@ -45,7 +45,7 @@ const { chromium } = require('playwright');
   const state = () => page.evaluate(() => ({
     puzzle: JSON.parse(JSON.stringify(window.ForkTrainer.puzzle)),
     stats: window.ForkTrainer.stats,
-    moves: window.ForkTrainer.knightMoves(),
+    moves: window.ForkTrainer.puzzle.knights.map((_, i) => window.ForkTrainer.knightMoves(i)),
   }));
 
   async function play(level) {
@@ -55,14 +55,19 @@ const { chromium } = require('playwright');
     box = await page.locator('#board').boundingBox();
 
     let s = await state();
-    check(await page.locator('.piece').count() === s.puzzle.others.length + 1, level + ': all pieces drawn');
+    check(await page.locator('.piece').count() === s.puzzle.others.length + s.puzzle.knights.length, level + ': all pieces drawn');
     check(await page.locator('.piece img').evaluateAll(imgs => imgs.every(i => i.complete && i.naturalWidth > 0)),
       level + ': all piece images load');
 
-    // wrong move: a knight move that isn't a winning fork
-    const wrong = s.moves.find(m => !s.puzzle.solutions.includes(m));
-    if (wrong !== undefined) {
-      await drag(s.puzzle.knight, wrong);
+    // wrong move: a knight move (with any knight) that isn't a winning fork
+    const isSolution = (from, to) => s.puzzle.solutions.some(m => m.from === from && m.to === to);
+    let wrong;
+    s.puzzle.knights.forEach((from, i) => {
+      const to = s.moves[i].find(t => !isSolution(from, t));
+      if (!wrong && to !== undefined) wrong = { from, to };
+    });
+    if (wrong) {
+      await drag(wrong.from, wrong.to);
       check(await page.locator('.sq.bad').count() === 1, level + ': wrong move is marked red');
       await page.waitForTimeout(900);
       const after = await state();
@@ -72,14 +77,14 @@ const { chromium } = require('playwright');
 
     // dropping on a square the knight can't reach (or its own piece): ignored
     s = await state();
-    const unreachable = [...Array(64).keys()].find(q => q !== s.puzzle.knight && !s.moves.includes(q));
-    await drag(s.puzzle.knight, unreachable);
+    const unreachable = [...Array(64).keys()].find(q => !s.puzzle.knights.includes(q) && !s.moves[0].includes(q));
+    await drag(s.puzzle.knights[0], unreachable);
     await page.waitForTimeout(300);
     check(await page.locator('.sq.bad').count() === 0, level + ': unreachable drop is not a wrong move');
 
     // right move by dragging
     s = await state();
-    await drag(s.puzzle.knight, s.puzzle.solutions[0]);
+    await drag(s.puzzle.solutions[0].from, s.puzzle.solutions[0].to);
     check(await page.locator('.sq.good').count() === 1, level + ': fork square is marked green');
     check(await page.locator('.sq.hit').count() >= 2, level + ': forked pieces are outlined');
     await page.waitForTimeout(1100);
@@ -89,7 +94,7 @@ const { chromium } = require('playwright');
 
     // right move by tapping the knight, then the square
     s = after;
-    const k = centre(s.puzzle.knight), g = centre(s.puzzle.solutions[0]);
+    const k = centre(s.puzzle.solutions[0].from), g = centre(s.puzzle.solutions[0].to);
     await page.mouse.click(k.x, k.y);
     await page.mouse.click(g.x, g.y);
     await page.waitForTimeout(1100);
@@ -103,6 +108,33 @@ const { chromium } = require('playwright');
 
   await play('knight-basic');
   await play('knight-simple');
+
+  // Simple positions with two white knights: the other knight can move too, but its moves are wrong.
+  await click('[data-level="knight-simple"]');
+  await page.waitForTimeout(200);
+  box = await page.locator('#board').boundingBox();
+  let two = null;
+  for (let t = 0; t < 60 && !two; t++) {
+    const s = await state();
+    if (s.puzzle.knights.length === 2) two = s;
+    else await page.evaluate(() => window.ForkTrainer.start('knight-simple'));
+  }
+  check(two, 'two-knight positions show up');
+  if (two) {
+    check(await page.locator('.piece.movable').count() === 2, 'both white knights can be picked up');
+    const sol = two.puzzle.solutions[0];
+    const i = two.puzzle.knights.findIndex(k => k !== sol.from);
+    const to = two.moves[i].find(t => !two.puzzle.solutions.some(m => m.from === two.puzzle.knights[i] && m.to === t));
+    if (to !== undefined) {
+      await drag(two.puzzle.knights[i], to);
+      check(await page.locator('.sq.bad').count() === 1, 'moving the other knight is a wrong move');
+      await page.waitForTimeout(900);
+    }
+    await drag(sol.from, sol.to);
+    check(await page.locator('.sq.good').count() === 1, 'the forking knight solves a two-knight puzzle');
+    await page.waitForTimeout(1100);
+  }
+  await click('#trainer-back');
   await click('[data-level="knight-basic"]');
   check((await page.evaluate(() => window.ForkTrainer.stats)).solved === 0, 'score resets when reopened');
 
