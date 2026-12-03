@@ -58,30 +58,38 @@ const fs = require('fs');
 const win = {};
 new Function('window', fs.readFileSync(require.resolve('../puzzles/knight-simple.js'), 'utf8'))(win);
 const bank = win.KNIGHT_SIMPLE;
+// "d3-e5,c4-e5" -> [{ from, to }]
+const solutionsOf = entry => entry.split('|')[1].split(',').map(m => ({ from: C.squareIndex(m.slice(0, 2)), to: C.squareIndex(m.slice(3, 5)) }));
 check(bank.length >= 300, 'Simple bank has at least 300 positions');
 check(new Set(bank.map(e => e.split('|')[0])).size === bank.length, 'no duplicate Simple positions');
 for (const entry of bank) {
-  const [fen, sols] = entry.split('|');
+  const [fen] = entry.split('|');
   const b = C.fromFen(fen);
   const count = p => b.filter(x => x === p).length;
   check(count('K') === 1 && count('k') === 1, 'one king each: ' + entry);
-  check(count('N') === 1, 'exactly one white knight: ' + entry);
+  check(count('N') === 1 || count('N') === 2, 'one or two white knights: ' + entry);
   check(![...b.slice(0, 8), ...b.slice(56)].some(x => x === 'P' || x === 'p'), 'no pawns on the first or last rank: ' + entry);
   check(!C.inCheck(b, true) && !C.inCheck(b, false), 'nobody in check: ' + entry);
   const why = Plausible.problems(b);
   check(!why.length, 'could come from a real game (' + why.join('; ') + '): ' + entry);
   check(!Plausible.problems(mirror(b)).length, 'mirrored version could come from a real game: ' + entry);
-  const knight = b.indexOf('N');
-  check(C.exchangeGain(b, knight, false) === 0, 'black cannot win the knight at the start: ' + entry);
+  b.forEach((x, sq) => {
+    if (x === 'N') check(C.exchangeGain(b, sq, false) === 0, 'black cannot win a white knight at the start: ' + entry);
+  });
   const moves = C.legalMoves(b, true, false);
-  for (const sq of sols.split(',').map(C.squareIndex)) {
-    check(moves.some(m => m.from === knight && m.to === sq && !m.captured), 'solution is a legal quiet knight move: ' + entry);
-    check(!C.attacked(b, sq, false), 'fork square is safe: ' + entry);
+  for (const { from, to } of solutionsOf(entry)) {
+    check(b[from] === 'N' && moves.some(m => m.from === from && m.to === to && !m.captured), 'solution is a legal quiet knight move: ' + entry);
+    check(!C.attacked(b, to, false), 'fork square is safe: ' + entry);
   }
 }
 // Not too many king forks (the player asked for more variety).
-const kingForks = bank.filter(e => G.hitsKing(C.fromFen(e.split('|')[0]), C.squareIndex(e.split('|')[1].split(',')[0]))).length;
+const kingForks = bank.filter(e => G.hitsKing(C.fromFen(e.split('|')[0]), solutionsOf(e)[0].to)).length;
 check(kingForks <= Math.ceil(G.KING_SHARE * bank.length) + 2, `at most ${G.KING_SHARE * 100}% king forks (${kingForks} of ${bank.length})`);
+// Backward forks and two-knight positions (v0.9: every fork used to be a forward move with a lone knight).
+const backForks = bank.filter(e => G.isBack(solutionsOf(e)[0].from, solutionsOf(e)[0].to)).length;
+check(backForks >= Math.floor(G.BACK_SHARE * bank.length) - 2, `at least ${G.BACK_SHARE * 100}% backward forks (${backForks} of ${bank.length})`);
+const twoKnights = bank.filter(e => G.knightCount(C.fromFen(e.split('|')[0])) === 2).length;
+check(twoKnights >= Math.floor(G.TWO_SHARE * bank.length) - 2, `at least ${G.TWO_SHARE * 100}% two-knight positions (${twoKnights} of ${bank.length})`);
 
 // The rules of thumb themselves, on hand-made positions.
 const problems = fen => Plausible.problems(C.fromFen(fen));
@@ -106,9 +114,10 @@ for (let i = 0; i < SAMPLE; i++) {
   const entry = bank[Math.floor(Math.random() * bank.length)];
   const [fen, sols] = entry.split('|');
   const b = C.fromFen(fen);
-  const first = C.squareIndex(sols.split(',')[0]);
-  const again = G.check(b, b.indexOf('N'), first);
-  check(again && again.map(C.squareName).sort().join() === sols.split(',').sort().join(), 'full recheck agrees: ' + entry);
+  const first = solutionsOf(entry)[0];
+  const again = G.check(b, first.from, first.to);
+  const names = again && again.map(m => C.squareName(m.from) + '-' + C.squareName(m.to)).sort().join();
+  check(names === sols.split(',').sort().join(), 'full recheck agrees: ' + entry);
 }
 
 console.log(errors.length ? errors.join('\n') : `Logic test passed (${N} Basic puzzles, ${bank.length} Simple positions, ${SAMPLE} fully rechecked)`);
