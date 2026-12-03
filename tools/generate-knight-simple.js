@@ -80,7 +80,10 @@ function build(rand) {
     for (let f = 0; f < 8; f++) {
       const nearKing = Math.abs(f - kf) <= 1;
       if (!chance(nearKing ? 0.9 : 0.75)) continue;
-      const idx = nearKing ? (chance(0.85) ? 1 : 2) : pick([1, 1, 1, 1, 1, 2, 2, 3, 3, 4]);
+      // shield pawns mostly at home; d/e pawns nearly always moved; the rest a mix (see plausible.js "game stage")
+      const idx = nearKing ? (chance(0.75) ? 1 : 2)
+        : f === 3 || f === 4 ? pick([1, 2, 3, 3, 3, 4])
+        : pick([1, 1, 2, 2, 3, 3, 4]);
       const s = at(f, rankFor(white, idx));
       if (b[s] || s === F) continue;
       // keep pawns on the same file in a sensible order (white below black)

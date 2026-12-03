@@ -13,6 +13,9 @@
 // - No more pieces than at the start (no promotions): 1 queen, 2 rooks, 2 bishops on different colours, 2 knights.
 // - Castling: a king on g1/h1 can't have its h1 rook still in the corner beside it, nor a king on a1/b1
 //   with the a1 rook (that only happens if the king walked there, not by castling).
+// - Game stage (possible, but very unlikely otherwise): once 4+ pieces are off the board, at most 5 pawns
+//   per side still at home (4 once 8+ are off), not both the d- and e-pawn at home, and at least one pawn
+//   past its 3rd rank.
 //
 // The rules are the same when the board is mirrored left to right (the trainer shows positions mirrored
 // half the time), so a mirrored position passes exactly when the original does.
@@ -86,6 +89,19 @@ function whiteProblems(b, side) {
   const missing = 16 - b.filter(x => x && x === x.toLowerCase()).length; // enemy units gone
   const caps = pawnCaptures(b);
   if (caps > missing) out.push(caps === Infinity ? 'impossible pawn structure' : `pawns need ${caps} capture(s), only ${missing} enemy unit(s) missing`);
+
+  // Game stage: pieces traded off and active, but pawns hardly touched, doesn't happen in real games.
+  // By the time many pieces are gone, most pawns have moved, and the d- or e-pawn nearly always has.
+  // (Only checked once at least 4 pieces are off the board; earlier it's still the opening.)
+  const traded = 14 - b.filter(x => x && 'QRBNqrbn'.includes(x)).length; // pieces off the board, both sides
+  if (traded >= 4) {
+    const home = [...Array(8).keys()].filter(f => pawnOn(f, 1)).length;
+    const maxHome = traded >= 8 ? 4 : 5;
+    if (home > maxHome) out.push(`${home} pawns still at home after ${traded} pieces were traded (at most ${maxHome})`);
+    if (pawnOn(3, 1) && pawnOn(4, 1)) out.push(`${name(3, 1)} and ${name(4, 1)} pawns both still at home`);
+    const pawns = b.map((x, s) => (x === 'P' ? s >> 3 : -1)).filter(r => r >= 0);
+    if (pawns.length && !pawns.some(r => r >= 3)) out.push('no pawn has got past the 3rd rank');
+  }
 
   // castling
   const k = b.indexOf('K');

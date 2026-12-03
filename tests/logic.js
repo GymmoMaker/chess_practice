@@ -90,6 +90,9 @@ check(problems('rnbqkbnr/ppppppp1/8/8/8/2P5/PPP1PPPP/RNBQKBNR').length === 0, 'd
 check(problems('rnbqkbnr/pppppppp/8/8/4R3/8/PPPPPPPP/1NBQKBNR').length === 1, 'rook out while all pawns are home is impossible');
 check(problems('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQ2KR').length === 1, 'castled king with the h1 rook still in the corner');
 check(problems('r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1').length === 0, 'a normal opening position passes');
+// Many pieces traded but black's pawns barely touched (player's example from v0.6, puzzle #23).
+check(problems('6k1/bppp2pp/4pp2/P7/3r4/2N2P2/1P2P1PP/1R5K').some(p => p.startsWith('black')), 'traded-off pieces with untouched pawns is rejected');
+check(problems('6k1/5ppp/p1p1p3/3p4/3P4/P1P1P3/5PPP/6K1').length === 0, 'an ordinary endgame pawn structure passes');
 
 // The full check (search for every white move) is slow, so redo it for a random sample.
 const SAMPLE = 30;
