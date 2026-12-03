@@ -139,9 +139,10 @@ function check(b, knight, F) {
   if (Math.max(Math.abs(wk % 8 - bk % 8), Math.abs((wk >> 3) - (bk >> 3))) <= 1) return null;
   if (C.inCheck(b, true) || C.inCheck(b, false)) return null;
   if (!bishopsOk(b)) return null;
-  // The knight isn't under attack at the start: "move the knight out of danger" would become part of the
-  // puzzle, and the player wants the fork to be the thing to see (v0.8).
-  if (C.attacked(b, knight, false)) return null;
+  // Black can't win the white knight at the start (attacked by a pawn, or not protected enough). Otherwise
+  // "save the knight" becomes part of the puzzle; it should be about seeing the fork (v0.8).
+  // Attacked but safely protected is fine.
+  if (C.exchangeGain(b, knight, false) > 0) return null;
   if (Plausible.problems(b).length) return null; // could this have come from a real game?
   if (Math.abs(C.material(b)) > 100) return null; // roughly level material
   if (C.attacked(b, F, false)) return null; // the fork square is safe: no sacrifices, no tricks

@@ -159,6 +159,17 @@ function winsAtLeast(b, m, depth, threshold) {
   return search(makeMove(b, m), false, depth, -T, -T + 1) <= -T;
 }
 
+// Exchange on one square: how much the side `white` wins (centipawns) by starting to capture on `sq`,
+// each side capturing with its cheapest piece and free to stop. 0 = taking there doesn't win anything.
+// Example: a knight attacked by a pawn loses material even if it's protected; a protected knight attacked
+// by a bishop is only an even trade (0).
+function exchangeGain(b, sq, white) {
+  const caps = legalMoves(b, white, true).filter(m => m.to === sq);
+  if (!caps.length) return 0;
+  const m = caps.sort((x, y) => VALUE[x.piece] - VALUE[y.piece])[0];
+  return Math.max(0, VALUE[kind(b[sq])] - exchangeGain(makeMove(b, m), sq, !white));
+}
+
 // ---------- FEN (board part only) ----------
 
 function toFen(b) {
@@ -190,5 +201,5 @@ function fromFen(fen) {
 
 module.exports = {
   VALUE, MATE, KNIGHT, at, isWhite, kind, attacked, inCheck, kingSquare, legalMoves, makeMove,
-  material, search, gainAfter, winsAtLeast, toFen, fromFen, squareName, squareIndex,
+  material, search, gainAfter, winsAtLeast, exchangeGain, toFen, fromFen, squareName, squareIndex,
 };

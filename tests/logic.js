@@ -72,7 +72,7 @@ for (const entry of bank) {
   check(!why.length, 'could come from a real game (' + why.join('; ') + '): ' + entry);
   check(!Plausible.problems(mirror(b)).length, 'mirrored version could come from a real game: ' + entry);
   const knight = b.indexOf('N');
-  check(!C.attacked(b, knight, false), 'knight not under attack at the start: ' + entry);
+  check(C.exchangeGain(b, knight, false) === 0, 'black cannot win the knight at the start: ' + entry);
   const moves = C.legalMoves(b, true, false);
   for (const sq of sols.split(',').map(C.squareIndex)) {
     check(moves.some(m => m.from === knight && m.to === sq && !m.captured), 'solution is a legal quiet knight move: ' + entry);
@@ -91,6 +91,11 @@ check(problems('rnbqkbnr/ppppppp1/8/8/8/2P5/PPP1PPPP/RNBQKBNR').length === 0, 'd
 check(problems('rnbqkbnr/pppppppp/8/8/4R3/8/PPPPPPPP/1NBQKBNR').length === 1, 'rook out while all pawns are home is impossible');
 check(problems('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQ2KR').length === 1, 'castled king with the h1 rook still in the corner');
 check(problems('r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1').length === 0, 'a normal opening position passes');
+// The player's v0.7 example: knight on d3 hit by the c4 pawn (protected by the queen, but still lost).
+const ex = C.fromFen('6k1/1p1qp1pp/b1r2p2/P4n1B/2p1P3/3N3Q/1P4PP/5RK1');
+check(C.exchangeGain(ex, ex.indexOf('N'), false) > 0, 'knight attacked by a pawn counts as threatened');
+const safe = C.fromFen('6k1/5ppp/8/5b2/8/3N4/4Q3/6K1'); // bishop hits the knight, queen protects it: just a trade
+check(C.exchangeGain(safe, safe.indexOf('N'), false) === 0, 'protected knight attacked by a bishop is fine');
 // Many pieces traded but black's pawns barely touched (player's example from v0.6, puzzle #23).
 check(problems('6k1/bppp2pp/4pp2/P7/3r4/2N2P2/1P2P1PP/1R5K').some(p => p.startsWith('black')), 'traded-off pieces with untouched pawns is rejected');
 check(problems('6k1/5ppp/p1p1p3/3p4/3P4/P1P1P3/5PPP/6K1').length === 0, 'an ordinary endgame pawn structure passes');
