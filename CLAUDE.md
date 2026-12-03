@@ -35,17 +35,18 @@ Navigation uses the part after `#` in the address (`#knight`, `#knight-basic`), 
 
 ## Making positions look real (applies to every future generator)
 
-Lessons from Knight · Simple (v0.6–v0.7). Use them for every new level, piece or puzzle type (not just forks), so the player doesn't have to catch the same problems again.
+Lessons from Knight · Simple (v0.6–v0.9); the full reasoning, numbers and rejected options are in `docs/decisions.md`. Use them for every new level, piece or puzzle type (not just forks), so the player doesn't have to catch the same problems again.
 
 - **Legal is not enough; the player wants positions that could plausibly come from a real game.** Run every generated position through `tools/plausible.js` (it doesn't depend on the puzzle type). Add rules there rather than in one generator, so all generators get them.
 - **Fix the generator, don't just filter.** A filter that rejects most candidates hides the fact that the generator's choices are unrealistic. When a new rule rejects a lot, change how pieces/pawns are placed too.
-- **Audit the whole bank before showing it**, not just a few examples: count how many positions break each rule and report the numbers. A problem the player spots in one puzzle usually affects many (v0.7: 332 of 410).
+- **Audit the whole bank before showing it** (`node tools/audit-bank.js`), not just a few examples: count how many positions break each rule and report the numbers. A problem the player spots in one puzzle usually affects many (v0.7: 332 of 410).
 - **Keep the "game stage" consistent**: the pieces, the pawns and the material should all fit the same moment of a game. Many pieces traded or well developed → pawns have moved too (central pawns first); untouched pawns → it's still the opening. Don't mix opening pawns with middlegame/endgame pieces.
 - **Check what blocked pieces need**: bishops need their pawns moved, rooks/queens need a way off the back rank, a castled king has its rook beside it, pawns on new files need captures, no promotions.
 - **Watch the mix of answers**, not just correctness: count puzzle types (e.g. king forks were 64% before the cap; 396 of 410 forks went forward; no position had a second knight). Set a target share when one type dominates. Ask "which way does the solution go, which pieces are always/never there?" — patterns the player can learn without seeing the motif spoil the training.
 - **Mirroring**: the trainer mirrors boards left-to-right, so every rule must give the same answer for the mirrored board (tested in `tests/logic.js`).
-- **Show the player a picture before pushing**: a 12-position sample image, unmirrored, with answers. Look at it critically yourself first and mention the oddities that remain.
+- **Show the player a picture before pushing**: a 12-position sample image, unmirrored, with answers (`node tools/sample-image.js OUT.png`, needs Playwright). Look at it critically yourself first and mention the oddities that remain.
 - **Check that the motif being trained is what the player has to see.** The engine only measures whether a move wins; it doesn't know *why*. v0.8: in 22 of 410 positions black could win the white knight at the start (e.g. a pawn attacking it), so "save the knight" was part of the puzzle. A knight that's attacked but safely protected is fine. Ask which extra ideas are allowed. The player *likes* a slightly richer position where the fork works because of a second idea (e.g. the fork plus a hanging piece) — keep those. What the player doesn't want is a different motif being the main thing to spot (like avoiding material loss); the trainer is about visualising the motif.
+- **When the player corrects a rule, re-check what the first version removed**: v0.8's first attempt banned every attacked knight; 139 good positions had to come back.
 - These are rules of thumb, not proof. Known gaps: pieces sliding past a king on the back rank, odd corners (a queen tucked into a8 behind a rook). Add a rule when the player flags something.
 
 ## Rules of the Knight · Basic trainer
@@ -74,7 +75,8 @@ Puzzle generator choices (in `fork.js`):
 - `fork.js` — pure puzzle logic (no page code), also loadable in Node for tests
 - `pieces/` — piece images and their license
 - `puzzles/knight-simple.js` — the Simple puzzle bank
-- `tools/` — Node-only helpers (chess engine, "real game" checks, puzzle bank generator); the page doesn't load them
+- `tools/` — Node-only helpers; the page doesn't load them: `chess.js` (engine), `plausible.js` ("real game" checks), `generate-knight-simple.js` (bank generator), `audit-bank.js` (rule failures and puzzle mix), `sample-image.js` (12-position picture)
+- `docs/decisions.md` — why the Simple bank looks the way it does (v0.6–v0.9): what was noticed, measured, changed and rejected
 - `menu.js` — title and level screens, switching screens
 - `app.js` — board drawing, drag/tap input, Web Audio jingles (generated in code, no sound files), score line, sound toggle
 - `tests/logic.js` — checks Basic puzzles and the Simple bank (and fully rechecks a random 30 positions); `tests/smoke.js` — browser check with Playwright
@@ -108,6 +110,7 @@ Version number: `VERSION` in `fork.js`, shown at the bottom of the page. Raise i
 - Player liked the v0.6 sample, then noticed possible-but-unlikely positions: pieces well developed and traded while long pawn chains sat untouched. Added the game-stage rules and moved generated pawns further up the board. (v0.7)
 - Player found a v0.7 puzzle where the fork itself only traded N for a protected B; it won because the knight move also escaped a pawn attack, which left a black knight hanging. The player likes slightly richer ideas like that, but not "avoid losing the knight" as the main point: black now can never win the knight at the start. A knight that's attacked but protected is fine (first attempt wrongly banned every attack). (v0.8)
 - Player noticed every fork moved the knight forwards and every position had one white knight; asked for backward forks and two knights, as in real games. Both white knights are movable. (v0.9)
+- Player approved v0.6–v0.9 (merged to main).
 
 ## Testing checklist
 
