@@ -32,6 +32,20 @@ Navigation uses the part after `#` in the address (`#knight`, `#knight-basic`), 
 - **Fork variety**: at most 40% of positions are king forks (`KING_SHARE`); the rest fork two of Q/R/B. Player asked for this in v0.6 (before: about 64% king forks).
 - Placement: kings mostly castled with pawn shields (mostly at home), d/e pawns nearly always moved, other pawns a mix of home and advanced, pieces mostly in their own half, similar material for both sides.
 
+## Making positions look real (applies to every future generator)
+
+Lessons from Knight · Simple (v0.6–v0.7). Use them for every new level, piece or puzzle type (not just forks), so the player doesn't have to catch the same problems again.
+
+- **Legal is not enough; the player wants positions that could plausibly come from a real game.** Run every generated position through `tools/plausible.js` (it doesn't depend on the puzzle type). Add rules there rather than in one generator, so all generators get them.
+- **Fix the generator, don't just filter.** A filter that rejects most candidates hides the fact that the generator's choices are unrealistic. When a new rule rejects a lot, change how pieces/pawns are placed too.
+- **Audit the whole bank before showing it**, not just a few examples: count how many positions break each rule and report the numbers. A problem the player spots in one puzzle usually affects many (v0.7: 332 of 410).
+- **Keep the "game stage" consistent**: the pieces, the pawns and the material should all fit the same moment of a game. Many pieces traded or well developed → pawns have moved too (central pawns first); untouched pawns → it's still the opening. Don't mix opening pawns with middlegame/endgame pieces.
+- **Check what blocked pieces need**: bishops need their pawns moved, rooks/queens need a way off the back rank, a castled king has its rook beside it, pawns on new files need captures, no promotions.
+- **Watch the mix of answers**, not just correctness: count puzzle types (e.g. king forks were 64% before the cap). Set a target share when one type dominates.
+- **Mirroring**: the trainer mirrors boards left-to-right, so every rule must give the same answer for the mirrored board (tested in `tests/logic.js`).
+- **Show the player a picture before pushing**: a 12-position sample image, unmirrored, with answers. Look at it critically yourself first and mention the oddities that remain.
+- These are rules of thumb, not proof. Known gaps: pieces sliding past a king on the back rank, odd corners (a queen tucked into a8 behind a rook). Add a rule when the player flags something.
+
 ## Rules of the Knight · Basic trainer
 
 - Board shows one white knight and two black pieces that can be forked in one knight move.
