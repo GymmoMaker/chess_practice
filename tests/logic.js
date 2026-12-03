@@ -52,6 +52,8 @@ console.log('Basic pairs seen:', Object.entries(pairCount).map(([k, v]) => `${k}
 // --- Knight · Simple puzzle bank ---
 const C = require('../tools/chess.js');
 const G = require('../tools/generate-knight-simple.js');
+const Plausible = require('../tools/plausible.js');
+const mirror = b => b.map((_, s) => b[(s >> 3) * 8 + 7 - (s % 8)]);
 const fs = require('fs');
 const win = {};
 new Function('window', fs.readFileSync(require.resolve('../puzzles/knight-simple.js'), 'utf8'))(win);
@@ -66,6 +68,9 @@ for (const entry of bank) {
   check(count('N') === 1, 'exactly one white knight: ' + entry);
   check(![...b.slice(0, 8), ...b.slice(56)].some(x => x === 'P' || x === 'p'), 'no pawns on the first or last rank: ' + entry);
   check(!C.inCheck(b, true) && !C.inCheck(b, false), 'nobody in check: ' + entry);
+  const why = Plausible.problems(b);
+  check(!why.length, 'could come from a real game (' + why.join('; ') + '): ' + entry);
+  check(!Plausible.problems(mirror(b)).length, 'mirrored version could come from a real game: ' + entry);
   const knight = b.indexOf('N');
   const moves = C.legalMoves(b, true, false);
   for (const sq of sols.split(',').map(C.squareIndex)) {
@@ -73,6 +78,19 @@ for (const entry of bank) {
     check(!C.attacked(b, sq, false), 'fork square is safe: ' + entry);
   }
 }
+// Not too many king forks (the player asked for more variety).
+const kingForks = bank.filter(e => G.hitsKing(C.fromFen(e.split('|')[0]), C.squareIndex(e.split('|')[1].split(',')[0]))).length;
+check(kingForks <= Math.ceil(G.KING_SHARE * bank.length) + 2, `at most ${G.KING_SHARE * 100}% king forks (${kingForks} of ${bank.length})`);
+
+// The rules of thumb themselves, on hand-made positions.
+const problems = fen => Plausible.problems(C.fromFen(fen));
+check(problems('rnbqk1nr/pppppppp/8/8/1b6/8/PPPPPPPP/RNBQKBNR').length === 1, 'bishop on b4 with e7 and g7 at home is impossible');
+check(problems('rnbqkbnr/pppppppp/8/8/8/2P5/PPP1PPPP/RNBQKBNR').length === 1, 'doubled pawns need a capture');
+check(problems('rnbqkbnr/ppppppp1/8/8/8/2P5/PPP1PPPP/RNBQKBNR').length === 0, 'doubled pawns are fine after a capture');
+check(problems('rnbqkbnr/pppppppp/8/8/4R3/8/PPPPPPPP/1NBQKBNR').length === 1, 'rook out while all pawns are home is impossible');
+check(problems('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQ2KR').length === 1, 'castled king with the h1 rook still in the corner');
+check(problems('r1bq1rk1/pppp1ppp/2n2n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1').length === 0, 'a normal opening position passes');
+
 // The full check (search for every white move) is slow, so redo it for a random sample.
 const SAMPLE = 30;
 for (let i = 0; i < SAMPLE; i++) {

@@ -6,10 +6,14 @@
 // 1. Kings on realistic squares (usually castled), pawn shields in front of them.
 // 2. Plant the fork: a fork square F and two black pieces a knight jump from it.
 // 3. Fill in pawn structures and the remaining pieces in their own half of the board.
-// 4. Keep it only if a long list of checks passes (see `check`), using tools/chess.js.
+// 4. Keep it only if a long list of checks passes (see `check`), using tools/chess.js,
+//    including "could this have come from a real game?" (tools/plausible.js).
+// 5. Balance: at most KING_SHARE of the positions are forks that involve the king.
 'use strict';
 
 const C = require('./chess.js');
+const Plausible = require('./plausible.js');
+const KING_SHARE = 0.4;
 const { at } = C;
 
 function rng(seed) { // small seeded random number generator (mulberry32)
@@ -40,7 +44,7 @@ function build(rand) {
   const rooks = chance(0.6) ? 2 : 1;
   const blackBig = ['r'].concat(rooks === 2 ? ['r'] : [], queens ? ['q'] : []);
   let F, targets;
-  if (chance(0.45)) {
+  if (chance(0.3)) {
     // fork the king and a queen or rook
     F = pick(knightSquares(bk));
     const second = pick(blackBig);
@@ -132,6 +136,7 @@ function check(b, knight, F) {
   if (Math.max(Math.abs(wk % 8 - bk % 8), Math.abs((wk >> 3) - (bk >> 3))) <= 1) return null;
   if (C.inCheck(b, true) || C.inCheck(b, false)) return null;
   if (!bishopsOk(b)) return null;
+  if (Plausible.problems(b).length) return null; // could this have come from a real game?
   if (Math.abs(C.material(b)) > 100) return null; // roughly level material
   if (C.attacked(b, F, false)) return null; // the fork square is safe: no sacrifices, no tricks
 
@@ -168,24 +173,32 @@ function check(b, knight, F) {
   return solutions;
 }
 
+// Does the fork from square F hit the black king?
+function hitsKing(b, F) {
+  return C.KNIGHT.some(([df, dr]) => { const s = at(F % 8 + df, (F >> 3) + dr); return s >= 0 && b[s] === 'k'; });
+}
+
 if (require.main === module) {
   const count = Number(process.argv[2] || 10);
   const rand = rng(Number(process.argv[3] || 1));
-  let made = 0, tried = 0;
+  let made = 0, tried = 0, kingForks = 0;
   const seen = new Set();
   while (made < count) {
     tried++;
     const pos = build(rand);
     if (!pos) continue;
+    const king = hitsKing(pos.b, pos.F);
+    if (king && kingForks + 1 > KING_SHARE * count) continue; // enough king forks already
     const sols = check(pos.b, pos.knight, pos.F);
     if (!sols) continue;
     const fen = C.toFen(pos.b);
     if (seen.has(fen)) continue;
     seen.add(fen);
     made++;
+    if (king) kingForks++;
     process.stdout.write(fen + '|' + sols.map(C.squareName).join(',') + '\n');
     if (made % 25 === 0) process.stderr.write(`${made} made, ${tried} tried\n`);
   }
 }
 
-module.exports = { build, check, rng };
+module.exports = { build, check, rng, hitsKing, KING_SHARE };

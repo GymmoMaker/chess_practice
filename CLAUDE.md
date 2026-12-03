@@ -2,7 +2,7 @@
 
 Notes for Claude (or any AI assistant). The player explains ideas, the assistant does the coding. Explain IT things in basic terms. Act as a sparring partner: be critical where it helps, without disagreeing for its own sake.
 
-Last updated: 2026-12-02
+Last updated: 2026-12-03
 
 ## Project purpose
 
@@ -26,8 +26,10 @@ Navigation uses the part after `#` in the address (`#knight`, `#knight-basic`), 
 ## Knight · Simple
 
 - Positions come from a ready-made bank, `puzzles/knight-simple.js` (about 400 entries of `FEN|solution squares`), shown mirrored left-to-right half the time. It's a `.js` file, not `.json`, so it also loads when `index.html` is opened straight from disk.
-- The bank is made offline: `node tools/generate-knight-simple.js COUNT SEED` (about 1 second per position; run two in parallel with different seeds). It uses the small engine in `tools/chess.js` (legal moves, check, material search; no castling or en passant).
+- The bank is made offline: `node tools/generate-knight-simple.js COUNT SEED` (about 2 seconds per position; run two in parallel with different seeds). It uses the small engine in `tools/chess.js` (legal moves, check, material search; no castling or en passant).
 - Every position must pass: legal (one king each, nobody in check, kings apart, no pawns on rank 1/8, bishops on opposite colours); material within a pawn; the fork square is safe and not a capture; the knight hits two of K/Q/R/B; black has no threats of its own; the fork wins at least the exchange (2 points) after black's best defence, but isn't a mate; **no other white move wins anything**. Another knight square only counts as a second solution if it's also a real fork that wins.
+- **Could it have come from a real game?** (`tools/plausible.js`, rules of thumb, not a full proof): a bishop away from home needs one of its two pawns moved (c1: b2/d2, f1: e2/g2, same for c8/f8); rooks/queens off the back rank need at least one 2nd-rank pawn moved; pawns that switched files or are doubled need captures, never more than the enemy units missing; no extra pieces (no promotions); a king on g1/h1 (or a1/b1) can't have that corner's rook still beside it. The rules give the same answer for the mirrored board. Added in v0.6, after 116 of the 401 old positions failed them.
+- **Fork variety**: at most 40% of positions are king forks (`KING_SHARE`); the rest fork two of Q/R/B. Player asked for this in v0.6 (before: about 64% king forks).
 - Placement: kings mostly castled with pawn shields, pawn structures mostly near home, pieces mostly in their own half, similar material for both sides.
 
 ## Rules of the Knight · Basic trainer
@@ -56,7 +58,7 @@ Puzzle generator choices (in `fork.js`):
 - `fork.js` — pure puzzle logic (no page code), also loadable in Node for tests
 - `pieces/` — piece images and their license
 - `puzzles/knight-simple.js` — the Simple puzzle bank
-- `tools/` — Node-only helpers (chess engine, puzzle bank generator); the page doesn't load them
+- `tools/` — Node-only helpers (chess engine, "real game" checks, puzzle bank generator); the page doesn't load them
 - `menu.js` — title and level screens, switching screens
 - `app.js` — board drawing, drag/tap input, Web Audio jingles (generated in code, no sound files), score line, sound toggle
 - `tests/logic.js` — checks Basic puzzles and the Simple bank (and fully rechecks a random 30 positions); `tests/smoke.js` — browser check with Playwright
@@ -86,6 +88,7 @@ Version number: `VERSION` in `fork.js`, shown at the bottom of the page. Raise i
 - Player approved v0.2 (merged to main). Asked for the chess.com default look; Unicode pieces looked odd. (v0.3)
 - Player approved v0.3 (merged to main). Asked for a title screen with six piece choices and Basic/Simple/Advanced levels; current trainer = Knight · Basic, the rest placeholders. (v0.4)
 - Player approved v0.4 (merged to main) and defined Basic / Simple / Advanced (see Structure). Knight · Simple built. (v0.5)
+- Player spotted impossible Simple positions (black f8 bishop out with e7 and g7 still home) and too many king forks: added "real game" checks and a king-fork cap, bank regenerated. (v0.6)
 
 ## Testing checklist
 
