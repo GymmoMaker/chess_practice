@@ -3,17 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Fork Trainer</title>
+  <title>Chess Practice</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- Title screen: pick a piece -->
+  <!-- Title screen: pick a trainer -->
   <section id="screen-title" class="screen menu" hidden>
-    <h1>Fork Trainer</h1>
+    <h1>Chess Practice</h1>
+    <h2>Forks</h2>
     <div id="piece-list" class="choices pieces-grid"></div>
+    <h2>Free pieces</h2>
+    <div id="other-list" class="choices pieces-grid"></div>
   </section>
 
-  <!-- Pick a level for the chosen piece -->
+  <!-- Pick a level for the chosen trainer -->
   <section id="screen-levels" class="screen menu" hidden>
     <h1 id="levels-heading"></h1>
     <div id="level-list" class="choices"></div>
@@ -32,6 +35,7 @@
 
   <p id="version"></p>
   <script src="fork.js"></script>
+  <script src="hanging.js"></script>
   <script src="puzzles/knight-simple.js"></script>
   <script src="app.js"></script>
   <script src="menu.js"></script>

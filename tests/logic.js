@@ -120,5 +120,67 @@ for (let i = 0; i < SAMPLE; i++) {
   check(names === sols.split(',').sort().join(), 'full recheck agrees: ' + entry);
 }
 
-console.log(errors.length ? errors.join('\n') : `Logic test passed (${N} Basic puzzles, ${bank.length} Simple positions, ${SAMPLE} fully rechecked)`);
+// --- What's hanging? · Basic ---
+const H = require('../hanging.js');
+const pcs = (...list) => list.map(x => ({ white: x[0] === 'w', type: x[1], sq: sq(x.slice(2)) }));
+// Knight a3 takes the loose pawn on c4; the rook on d5 is protected by the e6 pawn, so Qxd5 would lose the queen.
+const handMade = H.analyse(pcs('wna3', 'wqh1', 'bpc4', 'brd5', 'bpe6'));
+check(handMade && handMade.solutions.length === 1 && handMade.solutions[0].to === sq('c4'), 'loose pawn is the answer');
+// Same, but with a black bishop on b5 instead: the rook guards it along the 5th rank, so nothing is free.
+check(H.analyse(pcs('wna3', 'wqh1', 'bbb5', 'brd5', 'bpe6')) === null, 'bishop protected along the rank is not hanging');
+check(handMade && handMade.traps.some(t => t.to === sq('d5')), 'queen takes protected rook is a trap');
+// A rook protects along a line, but not through another piece.
+check(H.attackers(pcs('brd8', 'bpd6', 'bnd4'), sq('d4'), false).length === 0, 'rook does not protect through a pawn');
+check(H.attackers(pcs('brd8', 'bnd4'), sq('d4'), false).length === 1, 'rook protects along an open file');
+// Black pawns protect diagonally downwards, white pawns attack diagonally upwards.
+check(H.attackers(pcs('bpe5', 'bnd4'), sq('d4'), false).length === 1, 'black pawn e5 protects d4');
+check(H.attackers(pcs('bpe3', 'bnd4'), sq('d4'), false).length === 0, 'black pawn e3 does not protect d4');
+check(H.attacks({ white: true, type: 'p', sq: sq('e4') }, []).sort().join() === [sq('d5'), sq('f5')].sort().join(), 'white pawn e4 attacks d5 and f5');
+// Black threatening a white piece: not a clean puzzle.
+check(H.analyse(pcs('wna3', 'wqh1', 'bpc4', 'brd5', 'bpe6', 'bpb4')) === null, 'black pawn hitting the knight is rejected');
+
+const HN = 3000;
+const hangMix = {}, takerMix = {};
+let prevHang = null;
+for (let i = 0; i < HN; i++) {
+  const p = H.generatePuzzle(prevHang);
+  const name = p.pieces.map(x => (x.white ? 'w' : 'b') + x.type + F.squareName(x.sq)).join(' ');
+  const pieces = p.pieces;
+  const on = s => pieces.find(x => x.sq === s);
+  check(new Set(pieces.map(x => x.sq)).size === pieces.length, 'hanging: pieces on different squares: ' + name);
+  check(!pieces.some(x => x.type === 'k'), 'hanging: no kings in Basic: ' + name);
+  check(pieces.filter(x => x.white).length >= 2 && pieces.filter(x => !x.white).length >= 3, 'hanging: enough pieces: ' + name);
+  check(pieces.every(x => x.type !== 'p' || (x.white ? x.sq >= 8 && x.sq < 48 : x.sq >= 16 && x.sq < 56)), 'hanging: pawns on sensible ranks: ' + name);
+  check(H.captures(pieces, false).length === 0, 'hanging: black attacks nothing white: ' + name);
+  for (const white of [true, false]) {
+    const side = pieces.filter(x => x.white === white);
+    const n = t => side.filter(x => x.type === t).length;
+    check(n('q') <= 1 && n('r') <= 2 && n('n') <= 2 && n('b') <= 2, 'hanging: no more pieces than at the start: ' + name);
+    const bc = side.filter(x => x.type === 'b').map(x => ((x.sq % 8) + (x.sq >> 3)) % 2);
+    check(bc.length < 2 || bc[0] !== bc[1], 'hanging: bishops on different colours: ' + name);
+  }
+  check(new Set(p.solutions.map(m => m.to)).size === 1, 'hanging: exactly one free piece: ' + name);
+  for (const m of p.solutions) {
+    check(on(m.from).white && !on(m.to).white, 'hanging: solution is white taking black: ' + name);
+    check(H.attackers(pieces, m.to, false).length === 0, 'hanging: the answer is unprotected: ' + name);
+  }
+  // every capture that isn't an answer must lose material: a more valuable piece takes a protected one
+  const caps = H.captures(pieces, true);
+  const traps = caps.filter(c => !p.solutions.some(m => m.from === c.from && m.to === c.to));
+  check(traps.length >= 1, 'hanging: at least one trap: ' + name);
+  for (const t of traps) {
+    check(H.attackers(pieces, t.to, false).length > 0 && H.VALUE[t.piece.type] > H.VALUE[t.target.type], 'hanging: trap loses material: ' + name);
+  }
+  check(JSON.stringify(p) !== JSON.stringify(prevHang), 'hanging: not repeated: ' + name);
+  hangMix[on(p.solutions[0].to).type] = (hangMix[on(p.solutions[0].to).type] || 0) + 1;
+  takerMix[on(p.solutions[0].from).type] = (takerMix[on(p.solutions[0].from).type] || 0) + 1;
+  prevHang = p;
+}
+const mixText = m => Object.entries(m).sort().map(([k, v]) => `${k} ${v}`).join(', ');
+console.log(`Hanging: free piece ${mixText(hangMix)}; taken by ${mixText(takerMix)}`);
+// No single kind of free piece or taker dominates (the player shouldn't be able to guess).
+check(Math.max(...Object.values(hangMix)) < HN * 0.4, 'hanging: no free-piece type above 40%');
+check(Math.max(...Object.values(takerMix)) < HN * 0.4, 'hanging: no taker type above 40%');
+
+console.log(errors.length ? errors.join('\n') : `Logic test passed (${N} Basic puzzles, ${bank.length} Simple positions, ${SAMPLE} fully rechecked, ${HN} Hanging puzzles)`);
 process.exit(errors.length ? 1 : 0);

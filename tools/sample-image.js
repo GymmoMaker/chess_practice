@@ -1,6 +1,7 @@
 // Draw a few random positions from the Knight · Simple bank (or a generator output file) as one PNG,
 // to show the player before pushing. Unmirrored, with the answer under each board. Needs Playwright.
 //   node tools/sample-image.js OUT.png [COUNT=12] [SEED=1] [FILE]
+// FILE = hanging-basic draws freshly made "What's hanging?" · Basic puzzles instead.
 'use strict';
 
 const fs = require('fs');
@@ -11,7 +12,27 @@ const { chromium } = require('playwright');
 const [out = 'sample.png', count = 12, seed = 1, file] = process.argv.slice(2);
 const repo = path.join(__dirname, '..');
 
+const C = require('./chess.js');
+const H = require('../hanging.js');
+
+// "What's hanging?" puzzles as "FEN|answers" lines, so they're drawn like the bank. Answers read e.g. "Nc3xb5".
+function hangingLines(n) {
+  const out = [];
+  let prev = null, s = Number(seed);
+  const rand = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  for (let i = 0; i < n; i++) {
+    prev = H.generatePuzzle(prev, rand);
+    const b = Array(64).fill(null);
+    for (const p of prev.pieces) b[p.sq] = p.white ? p.type.toUpperCase() : p.type;
+    const answers = prev.solutions.map(m => b[m.from].replace('P', '') + C.squareName(m.from) + 'x' + C.squareName(m.to));
+    const traps = H.analyse(prev.pieces).traps.map(t => b[t.from].replace('P', '') + 'x' + C.squareName(t.to));
+    out.push(C.toFen(b) + '|' + answers.join(' or ') + '|' + traps.join(', '));
+  }
+  return out;
+}
+
 function load() {
+  if (file === 'hanging-basic') return hangingLines(Number(count));
   if (file) return fs.readFileSync(file, 'utf8').trim().split('\n');
   const win = {};
   new Function('window', fs.readFileSync(path.join(repo, 'puzzles', 'knight-simple.js'), 'utf8'))(win);
@@ -41,10 +62,16 @@ for (const i of picks) {
       else cells += cell(r, f++, ch);
     }
   });
-  const back = Number(sols[4]) < Number(sols[1]) ? ' (backward)' : '';
-  const two = (fen.match(/N/g) || []).length === 2 ? ' · 2 knights' : '';
+  let caption;
+  if (file === 'hanging-basic') {
+    caption = `#${i + 1} · answer: ${sols} · trap: ${lines[i].split('|')[2]}`;
+  } else {
+    const back = Number(sols[4]) < Number(sols[1]) ? ' (backward)' : '';
+    const two = (fen.match(/N/g) || []).length === 2 ? ' · 2 knights' : '';
+    caption = `#${i + 1} · answer: N${sols.replace(/,/g, ' or N')}${back}${two}`;
+  }
   html += `<div><div style="display:grid;grid-template-columns:repeat(8,32px);border:4px solid #333;width:256px">${cells}</div>` +
-    `<div style="font-size:12px;margin-top:4px">#${i + 1} · answer: N${sols.replace(/,/g, ' or N')}${back}${two}</div></div>`;
+    `<div style="font-size:12px;margin-top:4px">${caption}</div></div>`;
 }
 html += '</div></body></html>';
 

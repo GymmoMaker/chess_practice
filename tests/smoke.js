@@ -1,5 +1,5 @@
 // Opens the page in a browser, clicks through the menus and plays right and wrong moves
-// in Knight · Basic and Knight · Simple. Not a play-test.
+// in Knight · Basic, Knight · Simple and What's hanging? · Basic. Not a play-test.
 // Run from the repository root: node tests/smoke.js   (needs Playwright + Chromium)
 const path = require('path');
 const { chromium } = require('playwright');
@@ -42,11 +42,19 @@ const { chromium } = require('playwright');
     await page.mouse.move(b.x, b.y, { steps: 8 });
     await page.mouse.up();
   };
-  const state = () => page.evaluate(() => ({
-    puzzle: JSON.parse(JSON.stringify(window.ForkTrainer.puzzle)),
-    stats: window.ForkTrainer.stats,
-    moves: window.ForkTrainer.puzzle.knights.map((_, i) => window.ForkTrainer.knightMoves(i)),
-  }));
+  // `starts`: squares of the white pieces the player can move; `moves[i]`: where piece i may go.
+  const state = () => page.evaluate(() => {
+    const puzzle = JSON.parse(JSON.stringify(window.ForkTrainer.puzzle));
+    return {
+      puzzle,
+      starts: puzzle.movers.map(m => m.sq),
+      stats: window.ForkTrainer.stats,
+      moves: puzzle.movers.map((_, i) => window.ForkTrainer.moves(i)),
+    };
+  });
+
+  // Black pieces still showing on the board (a taken piece must disappear, like in online chess).
+  const visibleBlack = () => page.locator('.piece.black').evaluateAll(els => els.filter(e => getComputedStyle(e).visibility !== 'hidden').length);
 
   async function play(level) {
     await click(`[data-level="${level}"]`);
@@ -55,38 +63,44 @@ const { chromium } = require('playwright');
     box = await page.locator('#board').boundingBox();
 
     let s = await state();
-    check(await page.locator('.piece').count() === s.puzzle.others.length + s.puzzle.knights.length, level + ': all pieces drawn');
+    check(await page.locator('.piece').count() === s.puzzle.others.length + s.starts.length, level + ': all pieces drawn');
     check(await page.locator('.piece img').evaluateAll(imgs => imgs.every(i => i.complete && i.naturalWidth > 0)),
       level + ': all piece images load');
 
-    // wrong move: a knight move (with any knight) that isn't a winning fork
+    // wrong move: a move (with any movable piece) that isn't a solution
     const isSolution = (from, to) => s.puzzle.solutions.some(m => m.from === from && m.to === to);
     let wrong;
-    s.puzzle.knights.forEach((from, i) => {
+    s.starts.forEach((from, i) => {
       const to = s.moves[i].find(t => !isSolution(from, t));
       if (!wrong && to !== undefined) wrong = { from, to };
     });
     if (wrong) {
       await drag(wrong.from, wrong.to);
       check(await page.locator('.sq.bad').count() === 1, level + ': wrong move is marked red');
+      if (level.startsWith('hanging')) {
+        check(await page.locator('.sq.guard').count() >= 1, level + ': protectors of a wrong capture are outlined');
+        check(await visibleBlack() === s.puzzle.others.length - 1, level + ': a wrongly taken piece disappears');
+      }
       await page.waitForTimeout(900);
       const after = await state();
       check(JSON.stringify(after.puzzle) === JSON.stringify(s.puzzle), level + ': same puzzle after a wrong move');
       check(after.stats.solved === 0, level + ': wrong move not counted');
+      check(await visibleBlack() === s.puzzle.others.filter(p => !p.white).length, level + ': taken piece comes back after a wrong move');
     }
 
-    // dropping on a square the knight can't reach (or its own piece): ignored
+    // dropping on a square the piece can't reach (or its own piece; in What's hanging? any non-capture): ignored
     s = await state();
-    const unreachable = [...Array(64).keys()].find(q => !s.puzzle.knights.includes(q) && !s.moves[0].includes(q));
-    await drag(s.puzzle.knights[0], unreachable);
+    const unreachable = [...Array(64).keys()].find(q => !s.starts.includes(q) && !s.moves[0].includes(q));
+    await drag(s.starts[0], unreachable);
     await page.waitForTimeout(300);
     check(await page.locator('.sq.bad').count() === 0, level + ': unreachable drop is not a wrong move');
 
     // right move by dragging
     s = await state();
     await drag(s.puzzle.solutions[0].from, s.puzzle.solutions[0].to);
-    check(await page.locator('.sq.good').count() === 1, level + ': fork square is marked green');
-    check(await page.locator('.sq.hit').count() >= 2, level + ': forked pieces are outlined');
+    check(await page.locator('.sq.good').count() === 1, level + ': solution square is marked green');
+    if (level.startsWith('hanging')) check(await visibleBlack() === s.puzzle.others.length - 1, level + ': the taken piece disappears at once (drag)');
+    if (level.startsWith('knight')) check(await page.locator('.sq.hit').count() >= 2, level + ': forked pieces are outlined');
     await page.waitForTimeout(1100);
     let after = await state();
     check(after.stats.solved === 1 && after.stats.streak === 1, level + ': fork counted as solved');
@@ -97,6 +111,10 @@ const { chromium } = require('playwright');
     const k = centre(s.puzzle.solutions[0].from), g = centre(s.puzzle.solutions[0].to);
     await page.mouse.click(k.x, k.y);
     await page.mouse.click(g.x, g.y);
+    if (level.startsWith('hanging')) {
+      await page.waitForTimeout(400); // after the slide, before the next puzzle
+      check(await visibleBlack() === s.puzzle.others.length - 1, level + ': the taken piece disappears after the slide (tap)');
+    }
     await page.waitForTimeout(1100);
     after = await state();
     check(after.stats.solved === 2, level + ': tap-tap move works');
@@ -116,17 +134,17 @@ const { chromium } = require('playwright');
   let two = null;
   for (let t = 0; t < 60 && !two; t++) {
     const s = await state();
-    if (s.puzzle.knights.length === 2) two = s;
+    if (s.starts.length === 2) two = s;
     else await page.evaluate(() => window.ForkTrainer.start('knight-simple'));
   }
   check(two, 'two-knight positions show up');
   if (two) {
     check(await page.locator('.piece.movable').count() === 2, 'both white knights can be picked up');
     const sol = two.puzzle.solutions[0];
-    const i = two.puzzle.knights.findIndex(k => k !== sol.from);
-    const to = two.moves[i].find(t => !two.puzzle.solutions.some(m => m.from === two.puzzle.knights[i] && m.to === t));
+    const i = two.starts.findIndex(k => k !== sol.from);
+    const to = two.moves[i].find(t => !two.puzzle.solutions.some(m => m.from === two.starts[i] && m.to === t));
     if (to !== undefined) {
-      await drag(two.puzzle.knights[i], to);
+      await drag(two.starts[i], to);
       check(await page.locator('.sq.bad').count() === 1, 'moving the other knight is a wrong move');
       await page.waitForTimeout(900);
     }
@@ -137,6 +155,15 @@ const { chromium } = require('playwright');
   await click('#trainer-back');
   await click('[data-level="knight-basic"]');
   check((await page.evaluate(() => window.ForkTrainer.stats)).solved === 0, 'score resets when reopened');
+
+  // ---- What's hanging? ----
+  await page.goto('file://' + url + '#');
+  await page.waitForTimeout(200);
+  check(await page.locator('#other-list .choice').count() === 1, "What's hanging? is on the title screen");
+  await click('[data-piece="hanging"]');
+  check((await page.textContent('#levels-heading')) === "What's hanging?", "What's hanging? levels open");
+  check(await page.locator('#level-list .ready').count() === 1, "What's hanging? basic is ready");
+  await play('hanging-basic');
 
   await browser.close();
   console.log(errors.length ? errors.join('\n') : 'Smoke test passed');

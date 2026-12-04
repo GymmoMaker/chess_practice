@@ -1,27 +1,40 @@
-# Fork Trainer — Project Context
+# Chess Practice (Fork Trainer) — Project Context
 
 Notes for Claude (or any AI assistant). The player explains ideas, the assistant does the coding. Explain IT things in basic terms. Act as a sparring partner: be critical where it helps, without disagreeing for its own sake.
 
-Last updated: 2026-12-03
+Last updated: 2026-12-04
 
 ## Project purpose
 
-A personal trainer for the "seeing" skill in chess: recognising forks, over and over, starting with very basic knight forks. The player found that chess.com and lichess puzzles ramp up too quickly (multi-move lines, complications). This app deliberately stays at the simplest level: one white knight, two black pieces, one move.
+A personal trainer for the "seeing" skill in chess: recognising forks, over and over, starting with very basic knight forks. Since v0.10 also other motifs, starting with hanging pieces ("What's hanging?"); a mixed mode is planned once several motifs exist (player's choice: build the separate modes first). The player found that chess.com and lichess puzzles ramp up too quickly (multi-move lines, complications). This app deliberately stays at the simplest level: one white knight, two black pieces, one move.
 
 **Keep it clean.** Everything on screen should serve the fork. Don't add clutter, extra pieces, menus, or multi-move puzzles unless the player asks for them.
 
 ## Structure (since v0.4)
 
-Title screen "Fork Trainer" → six choices: Pawn, Knight, Bishop, Rook, Queen, King Forks → each opens three levels: Basic, Simple, Advanced. Working so far: **Knight · Basic** and **Knight · Simple**; every other level shows "Coming soon".
+Title screen "Chess Practice" (v0.10; was "Fork Trainer") → group **Forks**: six choices (Pawn, Knight, Bishop, Rook, Queen, King Forks); group **Free pieces**: What's hanging?. Each opens three levels: Basic, Simple, Advanced. Working so far: **Knight · Basic**, **Knight · Simple**, **What's hanging? · Basic**; every other level shows "Coming soon". `PIECES` and `OTHERS` in `menu.js`.
 
 What the levels mean (player's definitions, apply to every piece):
 - **Basic**: bare basics, positions needn't be legal; only the forking piece and the targets. Pure visualisation of the fork.
 - **Simple**: more pieces, legal positions with pieces in logical places (not scattered randomly), on a representative board. The answer is still just a fork that wins material: no tricks, no gimmicks.
 - **Advanced**: placeholder for trickier positions; the player hasn't defined it yet. Which levels work is the `READY` list in `menu.js`.
 
-Navigation uses the part after `#` in the address (`#knight`, `#knight-basic`), so the browser back button and refreshing work. Opening a trainer resets its score. "← Menu" under the board goes back to that piece's levels.
+Navigation uses the part after `#` in the address (`#knight`, `#knight-basic`, `#hanging-basic`), so the browser back button and refreshing work. Opening a trainer resets its score. "← Menu" under the board goes back to that piece's levels.
 
-`app.js` plays any level that gives it a puzzle `{ knights: [squares], others: [{sq, type, white}], solutions: [{from, to}] }` (see `SOURCES` in `app.js`). Every white knight can be moved (Simple positions may have two); a move only counts if it's one of the solutions, so moving the wrong knight is a wrong move. Knights can't land on their own pieces. The trainer is still knight-specific; other pieces will need their own input and checks.
+`app.js` plays any level that gives it a puzzle `{ movers: [{sq, type}], others: [{sq, type, white}], solutions: [{from, to}] }` (see `SOURCES` in `app.js`). `movers` are the white pieces the player can pick up (the knights in fork trainers, every white piece in What's hanging?); a move only counts if it's one of the solutions, so moving the wrong piece is a wrong move. Which squares count as a move at all is `moverMoves` (fork trainers: knight jumps, not onto own pieces; What's hanging?: captures only). New piece types for fork trainers need their own moves there.
+
+## What's hanging? · Basic (v0.10)
+
+Logic in `hanging.js` (pure, Node-loadable). Same spirit as Knight · Basic: not a legal game, no kings, only what serves the motif.
+- 2-3 white and 3-4 black pieces. Exactly one black piece is hanging (attacked by white, protected by nothing black); every white piece attacking it is a solution.
+- At least one **trap**: a protected black piece white can take, but only with a more valuable piece (loses material). Wrong capture → red square, and the protectors outlined in red (`.guard`).
+- Rejected positions: black attacks any white piece (before or after the capture: "save your piece" isn't the puzzle); a protected piece takeable by a cheaper or equal piece (wins material or trades: a different lesson, and ambiguous).
+- Each side at most its starting pieces (1Q, 2R, 2N, 2B on different colours). White pawns ranks 2-6, black ranks 3-7.
+- Mix balanced by picking the taker type and the hanging type first (`TAKER_MIX`, `HANGING_MIX`); `tests/logic.js` checks no type is above 40%. A hanging black queen stays rare (a black queen nearly always attacks something white).
+- Only captures count as moves; dragging to an empty square slides back silently.
+- A taken piece disappears the moment the taking piece lands, like online chess (v0.11; before, the taker sat on top of it until the next puzzle): at once after a drag, after the slide (`SLIDE`) after a tap. After a wrong capture it comes back with the reset.
+- Sample picture: `node tools/sample-image.js OUT.png 12 SEED hanging-basic`.
+- Next step (if the player approves Basic): Simple = realistic legal positions from a bank, using the lessons below and `tools/plausible.js`.
 
 ## Knight · Simple
 
@@ -72,14 +85,15 @@ Puzzle generator choices (in `fork.js`):
 
 - `index.html` — page structure
 - `style.css` — board, pieces, feedback colours
-- `fork.js` — pure puzzle logic (no page code), also loadable in Node for tests
+- `fork.js` — pure fork puzzle logic (no page code), also loadable in Node for tests; holds `VERSION`
+- `hanging.js` — pure What's hanging? logic: attacks, protectors, captures, generator
 - `pieces/` — piece images and their license
 - `puzzles/knight-simple.js` — the Simple puzzle bank
 - `tools/` — Node-only helpers; the page doesn't load them: `chess.js` (engine), `plausible.js` ("real game" checks), `generate-knight-simple.js` (bank generator), `audit-bank.js` (rule failures and puzzle mix), `sample-image.js` (12-position picture)
 - `docs/decisions.md` — why the Simple bank looks the way it does (v0.6–v0.9): what was noticed, measured, changed and rejected
 - `menu.js` — title and level screens, switching screens
 - `app.js` — board drawing, drag/tap input, Web Audio jingles (generated in code, no sound files), score line, sound toggle
-- `tests/logic.js` — checks Basic puzzles and the Simple bank (and fully rechecks a random 30 positions); `tests/smoke.js` — browser check with Playwright
+- `tests/logic.js` — checks Knight Basic puzzles, the Simple bank (and fully rechecks a random 30 positions), and What's hanging? Basic; `tests/smoke.js` — browser check with Playwright
 
 No build step, package manager, framework or external dependency. It must keep working by opening `index.html` directly. Look: chess.com-style green board (`#ebecd0` / `#739552`). Pieces are the "cardinal" SVG set from lichess (CC BY-NC-SA 4.0, credit in `pieces/LICENSE.md`); only the six images used are in `pieces/`. chess.com's own piece artwork isn't freely licensed, so don't copy it.
 
@@ -111,6 +125,9 @@ Version number: `VERSION` in `fork.js`, shown at the bottom of the page. Raise i
 - Player found a v0.7 puzzle where the fork itself only traded N for a protected B; it won because the knight move also escaped a pawn attack, which left a black knight hanging. The player likes slightly richer ideas like that, but not "avoid losing the knight" as the main point: black now can never win the knight at the start. A knight that's attacked but protected is fine (first attempt wrongly banned every attack). (v0.8)
 - Player noticed every fork moved the knight forwards and every position had one white knight; asked for backward forks and two knights, as in real games. Both white knights are movable. (v0.9)
 - Player approved v0.6–v0.9 (merged to main).
+- Player wanted a non-fork exercise next (king forks etc. less relevant) and picked "What's hanging?"; a mixed mode only once more modes exist. Built What's hanging? · Basic; title became "Chess Practice". (v0.10)
+- Player liked v0.10 ("almost perfect"); taken pieces must disappear like in online chess, not stay under the taking piece. (v0.11)
+- Player approved v0.10–v0.11 (merged to main) and asked for What's hanging? · Simple next.
 
 ## Testing checklist
 
