@@ -12,7 +12,7 @@ A personal trainer for the "seeing" skill in chess: recognising forks, over and 
 
 ## Structure (since v0.4)
 
-Title screen "Chess Practice" (v0.10; was "Fork Trainer") → group **Forks**: six choices (Pawn, Knight, Bishop, Rook, Queen, King Forks); group **Free pieces**: What's hanging?. Each opens three levels: Basic, Simple, Advanced. Working so far: **Knight · Basic**, **Knight · Simple**, **What's hanging? · Basic**; every other level shows "Coming soon". `PIECES` and `OTHERS` in `menu.js`.
+Title screen "Chess Practice" (v0.10; was "Fork Trainer") → group **Forks**: six choices (Pawn, Knight, Bishop, Rook, Queen, King Forks); group **Free pieces**: What's hanging?. Each opens three levels: Basic, Simple, Advanced. Working so far: **Knight · Basic**, **Knight · Simple**, **What's hanging? · Basic**, **What's hanging? · Simple**; every other level shows "Coming soon". `PIECES` and `OTHERS` in `menu.js`.
 
 What the levels mean (player's definitions, apply to every piece):
 - **Basic**: bare basics, positions needn't be legal; only the forking piece and the targets. Pure visualisation of the fork.
@@ -34,7 +34,14 @@ Logic in `hanging.js` (pure, Node-loadable). Same spirit as Knight · Basic: not
 - Only captures count as moves; dragging to an empty square slides back silently.
 - A taken piece disappears the moment the taking piece lands, like online chess (v0.11; before, the taker sat on top of it until the next puzzle): at once after a drag, after the slide (`SLIDE`) after a tap. After a wrong capture it comes back with the reset.
 - Sample picture: `node tools/sample-image.js OUT.png 12 SEED hanging-basic`.
-- Next step (if the player approves Basic): Simple = realistic legal positions from a bank, using the lessons below and `tools/plausible.js`.
+
+## What's hanging? · Simple (v0.12)
+
+- Bank `puzzles/hanging-simple.js` (`window.HANGING_SIMPLE`, `FEN|from-to,...` = every capture that wins the free piece), mirrored half the time like Knight · Simple. Made offline: `node tools/generate-hanging-simple.js COUNT SEED [BACK_SHARE]` (~3-4 s per position; run two in parallel). Audit: `node tools/audit-bank.js hanging [FILE]`. Sample: `node tools/sample-image.js OUT.png 12 SEED hanging-simple`.
+- Builder plants the motif (free black piece, a white piece that hits it, a trap) into a Knight-Simple-style position, applying the plausible.js rules while placing (bishop needs a pawn moved, no rook in the corner beside the castled king, no queen in a corner, d/e not both home, a pawn past the 3rd rank, no doubled/9th planted pawn). 98% of builds pass plausible.js.
+- `check`: legal, plausible, level material (±1 pawn), free piece unprotected; black can't win a white piece and has no threats; every capture of the free piece wins its full value, none mates; 1-3 pieces can take it; every other capture takes a protected piece; at least one capture loses material (trap); no other white move wins anything.
+- Mix: `HANG_MIX`/`TAKER_MIX` picked first; at least 30% backward/sideways captures (`BACK_SHARE`; first bank was 85% forward); tests: no free-piece type above 40%.
+- Page: every white piece including the king is movable; only legal captures count (`H.leavesKingAttacked`; never the black king). `tests/logic.js` checks the page's capture list equals the engine's for every bank position.
 
 ## Knight · Simple
 
@@ -88,12 +95,12 @@ Puzzle generator choices (in `fork.js`):
 - `fork.js` — pure fork puzzle logic (no page code), also loadable in Node for tests; holds `VERSION`
 - `hanging.js` — pure What's hanging? logic: attacks, protectors, captures, generator
 - `pieces/` — piece images and their license
-- `puzzles/knight-simple.js` — the Simple puzzle bank
-- `tools/` — Node-only helpers; the page doesn't load them: `chess.js` (engine), `plausible.js` ("real game" checks), `generate-knight-simple.js` (bank generator), `audit-bank.js` (rule failures and puzzle mix), `sample-image.js` (12-position picture)
-- `docs/decisions.md` — why the Simple bank looks the way it does (v0.6–v0.9): what was noticed, measured, changed and rejected
+- `puzzles/knight-simple.js`, `puzzles/hanging-simple.js` — the Simple puzzle banks
+- `tools/` — Node-only helpers; the page doesn't load them: `chess.js` (engine), `plausible.js` ("real game" checks), `generate-knight-simple.js` and `generate-hanging-simple.js` (bank generators), `audit-bank.js` (rule failures and puzzle mix; `hanging` for the hanging bank), `sample-image.js` (12-position picture)
+- `docs/decisions.md` — why the Simple banks look the way they do (Knight v0.6–v0.9, Hanging v0.12): what was noticed, measured, changed and rejected
 - `menu.js` — title and level screens, switching screens
 - `app.js` — board drawing, drag/tap input, Web Audio jingles (generated in code, no sound files), score line, sound toggle
-- `tests/logic.js` — checks Knight Basic puzzles, the Simple bank (and fully rechecks a random 30 positions), and What's hanging? Basic; `tests/smoke.js` — browser check with Playwright
+- `tests/logic.js` — checks Knight Basic puzzles, the Simple bank (and fully rechecks a random 30 positions), What's hanging? Basic, and the Hanging Simple bank (rechecks 20); `tests/smoke.js` — browser check with Playwright
 
 No build step, package manager, framework or external dependency. It must keep working by opening `index.html` directly. Look: chess.com-style green board (`#ebecd0` / `#739552`). Pieces are the "cardinal" SVG set from lichess (CC BY-NC-SA 4.0, credit in `pieces/LICENSE.md`); only the six images used are in `pieces/`. chess.com's own piece artwork isn't freely licensed, so don't copy it.
 
@@ -127,7 +134,7 @@ Version number: `VERSION` in `fork.js`, shown at the bottom of the page. Raise i
 - Player approved v0.6–v0.9 (merged to main).
 - Player wanted a non-fork exercise next (king forks etc. less relevant) and picked "What's hanging?"; a mixed mode only once more modes exist. Built What's hanging? · Basic; title became "Chess Practice". (v0.10)
 - Player liked v0.10 ("almost perfect"); taken pieces must disappear like in online chess, not stay under the taking piece. (v0.11)
-- Player approved v0.10–v0.11 (merged to main) and asked for What's hanging? · Simple next.
+- Player approved v0.10–v0.11 (merged to main) and asked for What's hanging? · Simple next. Built it (v0.12); found and fixed before showing: 85% forward captures, 51/360 queens in corners.
 
 ## Testing checklist
 

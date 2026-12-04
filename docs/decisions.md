@@ -99,6 +99,33 @@ seeing the fork spoils the training.
 **Open points to watch:** the second knight is placed early and avoids touching pieces, so with enough play
 the "other" knight might feel like decoration; knights side by side on the edge (h5/h6) look artificial.
 
+## v0.12 — What's hanging? · Simple (first version)
+
+Built with the lessons above from the start; these are the numbers from building it.
+
+**Generator, not filter:** the first builder placed the armies without making sure the planted pieces (the
+free piece, the piece that takes it) were in them, and only 362 of 20,000 builds succeeded; of those, about
+82% then failed a "real game" rule. Fixed in the builder: armies always include the planted types, planted
+pawns never double or make a 9th pawn, bishops go on different colours and only where their pawns have moved,
+no rook in the corner beside the castled king, the d/e pawns aren't both at home and some pawn gets past its
+3rd rank (a pawn is pushed if needed). After that 98% of built positions pass `plausible.js`.
+
+**Mix:** the first bank had 85% forward captures (free pieces always sat in black's half). Free pieces now
+sometimes invade (middle of the board, white's half), with a quota: at least 30% backward or sideways
+(`BACK_SHARE`). The free piece and the taker are picked first (`HANG_MIX`, `TAKER_MIX`). At most 3 white
+pieces may hit the free piece (one position had 5: too obvious).
+
+**Clean motif:** every capture other than the answer takes a protected piece, so a wrong capture always has
+protectors to outline; black can't win any white piece and has no threats; every capture of the free piece
+wins it (no hidden catch), none is a mate. Captures that would leave white's king in check don't count as
+moves on the page (the piece slides back), and the tests check the page and the engine agree on every capture.
+
+**Spotted in the sample:** 51 of 360 positions had a queen tucked into a corner (a8/h8/a1/h1). Possible, rare
+in real games; the builder no longer puts queens in corners, those 51 were dropped and the bank topped up.
+
+**Open points to watch:** busy clusters of pieces on one wing; a few black kings walked to the centre
+(14 of 360); a white king occasionally takes (1 of 360).
+
 ## General lessons (also in CLAUDE.md)
 
 1. Legal isn't enough: positions must look like they came from a real game. Shared rules go in `plausible.js`.

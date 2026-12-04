@@ -24,7 +24,7 @@
     { id: 'advanced', name: 'Advanced' },
   ];
   // Trainers that exist so far. Everything else shows "Coming soon".
-  const READY = new Set(['knight-basic', 'knight-simple', 'hanging-basic']);
+  const READY = new Set(['knight-basic', 'knight-simple', 'hanging-basic', 'hanging-simple']);
 
   const screens = {
     title: document.getElementById('screen-title'),
