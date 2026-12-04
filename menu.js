@@ -1,9 +1,10 @@
 // Title screen, level screen, and switching between screens.
-// The address bar keeps track of where you are (#knight, #knight-basic, ...),
+// The address bar keeps track of where you are (#knight, #knight-basic, #hanging-basic, ...),
 // so the browser's back button works and refreshing keeps you on the same screen.
 (function () {
   'use strict';
 
+  // Fork trainers, one per piece. `name` is shown on the button and as the level screen's heading.
   const PIECES = [
     { id: 'pawn', name: 'Pawn Forks', img: 'wP' },
     { id: 'knight', name: 'Knight Forks', img: 'wN' },
@@ -12,13 +13,18 @@
     { id: 'queen', name: 'Queen Forks', img: 'wQ' },
     { id: 'king', name: 'King Forks', img: 'wK' },
   ];
+  // Other trainers, listed under the forks.
+  const OTHERS = [
+    { id: 'hanging', name: "What's hanging?", img: 'bN' },
+  ];
+  const TRAINERS = PIECES.concat(OTHERS);
   const LEVELS = [
     { id: 'basic', name: 'Basic' },
     { id: 'simple', name: 'Simple' },
     { id: 'advanced', name: 'Advanced' },
   ];
   // Trainers that exist so far. Everything else shows "Coming soon".
-  const READY = new Set(['knight-basic', 'knight-simple']);
+  const READY = new Set(['knight-basic', 'knight-simple', 'hanging-basic']);
 
   const screens = {
     title: document.getElementById('screen-title'),
@@ -32,14 +38,15 @@
 
   // ---------- title screen ----------
 
-  const pieceList = document.getElementById('piece-list');
-  for (const p of PIECES) {
-    const a = document.createElement('a');
-    a.className = 'choice';
-    a.href = '#' + p.id;
-    a.dataset.piece = p.id;
-    a.innerHTML = `<img src="pieces/${p.img}.svg" alt=""><span>${p.name}</span>`;
-    pieceList.appendChild(a);
+  for (const [listId, list] of [['piece-list', PIECES], ['other-list', OTHERS]]) {
+    for (const p of list) {
+      const a = document.createElement('a');
+      a.className = 'choice';
+      a.href = '#' + p.id;
+      a.dataset.piece = p.id;
+      a.innerHTML = `<img src="pieces/${p.img}.svg" alt=""><span>${p.name}</span>`;
+      document.getElementById(listId).appendChild(a);
+    }
   }
 
   // ---------- level screen ----------
@@ -74,7 +81,7 @@
   function route() {
     const hash = location.hash.slice(1);
     const [pieceId, levelId] = hash.split('-');
-    const piece = PIECES.find(p => p.id === pieceId);
+    const piece = TRAINERS.find(p => p.id === pieceId);
     if (piece && levelId && READY.has(hash)) showTrainer(piece, hash);
     else if (piece && !levelId) showLevels(piece);
     else show('title');

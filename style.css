@@ -28,6 +28,15 @@ html, body {
 /* ---------- title and level menus ---------- */
 
 .menu { gap: 28px; }
+.menu h2 {
+  margin: 0 0 -16px;
+  width: min(92vw, 520px);
+  color: #a7a6a2;
+  font-size: 15px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
 
 .menu h1 {
   margin: 0;
@@ -109,6 +118,7 @@ html, body {
 .sq.good::after { background: rgba(60, 170, 70, 0.7); }
 .sq.bad::after { background: rgba(210, 60, 50, 0.65); }
 .sq.hit::after { box-shadow: inset 0 0 0 calc(var(--size) / 100) rgba(60, 170, 70, 0.95); }
+.sq.guard::after { box-shadow: inset 0 0 0 calc(var(--size) / 100) rgba(210, 60, 50, 0.95); }
 
 .coord {
   position: absolute;
@@ -135,7 +145,7 @@ html, body {
   pointer-events: none;
   -webkit-user-drag: none;
 }
-.piece.movable { pointer-events: auto; cursor: grab; z-index: 2; } /* the white knights */
+.piece.movable { pointer-events: auto; cursor: grab; z-index: 2; } /* the white pieces you can move */
 .piece.dragging { cursor: grabbing; z-index: 5; transition: none; }
 .piece.instant { transition: none; }
 .piece.hidden { opacity: 0; }

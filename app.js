@@ -1,9 +1,10 @@
-// Board, input, sounds and scores for the knight fork trainer. Puzzle rules live in fork.js,
-// screens and navigation in menu.js.
+// Board, input, sounds and scores for every trainer. Puzzle rules live in fork.js (forks) and hanging.js
+// ("What's hanging?"), screens and navigation in menu.js.
 (function () {
   'use strict';
 
   const F = window.Fork;
+  const H = window.Hanging;
   // Piece images in pieces/ (see pieces/LICENSE.md). w = white, b = black.
   const pieceImage = (type, color) => `pieces/${color === 'white' ? 'w' : 'b'}${type.toUpperCase()}.svg`;
   const GOOD_PAUSE = 850;  // ms to show a correct fork before the next puzzle
@@ -16,13 +17,14 @@
 
   const squares = [];
   let mode = 'knight-basic';
-  // { knights: [squares], others: [{ sq, type, white }], solutions: [{ from, to }] }
-  // Every white knight can be moved (Simple positions may have two); a solution says which knight goes where.
+  // { movers: [{ sq, type }], others: [{ sq, type, white }], solutions: [{ from, to }] }
+  // movers are the white pieces the player can pick up (the knights in a fork trainer, every white piece in
+  // "What's hanging?"); a solution says which piece goes where.
   let puzzle = null;
-  let knightEls = [];      // one element per white knight, same order as puzzle.knights
+  let moverEls = [];       // one element per movable white piece, same order as puzzle.movers
   let otherEls = [];       // every other piece
   let locked = false;      // true while feedback is showing
-  let selected = -1;       // index of the knight picked up by tapping, or -1
+  let selected = -1;       // index of the piece picked up by tapping, or -1
   let drag = null;
   let timer = null;        // pending 'next puzzle' or 'reset' step
   let solved = 0, streak = 0;
@@ -65,7 +67,7 @@
   }
 
   function clearMarks() {
-    for (const el of squares) el.classList.remove('from', 'good', 'bad', 'hit');
+    for (const el of squares) el.classList.remove('from', 'good', 'bad', 'hit', 'guard');
   }
 
   function squareAt(x, y) {
@@ -83,7 +85,7 @@
   function basicPuzzle() {
     lastBasic = F.generatePuzzle(lastBasic);
     return {
-      knights: [lastBasic.knight],
+      movers: [{ sq: lastBasic.knight, type: 'n' }],
       others: lastBasic.targets.map(t => ({ sq: t.sq, type: t.type, white: false })),
       solutions: F.solutions(lastBasic).map(to => ({ from: lastBasic.knight, to })),
     };
@@ -113,31 +115,51 @@
     const knights = pieces.filter(p => p.white && p.type === 'n');
     const square = n => fix(n.charCodeAt(0) - 97 + (Number(n[1]) - 1) * 8);
     return {
-      knights: knights.map(p => p.sq),
+      movers: knights.map(p => ({ sq: p.sq, type: 'n' })),
       others: pieces.filter(p => !knights.includes(p)),
       solutions: sols.split(',').map(m => ({ from: square(m.slice(0, 2)), to: square(m.slice(3, 5)) })),
     };
   }
 
-  const SOURCES = { 'knight-basic': basicPuzzle, 'knight-simple': simplePuzzle };
+  // What's hanging? · Basic: made up on the spot by hanging.js. Every white piece can be picked up.
+  let lastHanging = null;
+  function hangingPuzzle() {
+    lastHanging = H.generatePuzzle(lastHanging);
+    return {
+      movers: lastHanging.pieces.filter(p => p.white).map(p => ({ sq: p.sq, type: p.type })),
+      others: lastHanging.pieces.filter(p => !p.white),
+      solutions: lastHanging.solutions,
+    };
+  }
 
-  // Squares knight number i may move to: knight jumps, not onto its own pieces.
-  function knightMoves(i = 0) {
-    const own = sq => puzzle.knights.includes(sq) || puzzle.others.some(p => p.white && p.sq === sq);
-    return F.knightTargets(puzzle.knights[i]).filter(sq => !own(sq));
+  const SOURCES = { 'knight-basic': basicPuzzle, 'knight-simple': simplePuzzle, 'hanging-basic': hangingPuzzle };
+  const isHanging = () => mode.startsWith('hanging');
+
+  const allPieces = () => puzzle.movers.map(m => ({ ...m, white: true })).concat(puzzle.others);
+
+  // Squares piece number i may move to. Fork trainers: knight jumps, not onto its own pieces.
+  // What's hanging?: only captures count, so only squares with a black piece it attacks.
+  function moverMoves(i = 0) {
+    const m = puzzle.movers[i];
+    if (isHanging()) {
+      const pieces = allPieces();
+      return H.attacks({ ...m, white: true }, pieces).filter(sq => pieces.some(p => !p.white && p.sq === sq));
+    }
+    const own = sq => puzzle.movers.some(k => k.sq === sq) || puzzle.others.some(p => p.white && p.sq === sq);
+    return F.knightTargets(m.sq).filter(sq => !own(sq));
   }
 
   function newPuzzle() {
     puzzle = SOURCES[mode]();
-    for (const el of otherEls.concat(knightEls)) el.remove();
+    for (const el of otherEls.concat(moverEls)) el.remove();
     otherEls = puzzle.others.map(p => makePiece(p.type, p.white ? 'white' : 'black', p.sq));
-    knightEls = puzzle.knights.map((sq, i) => {
-      const el = makePiece('n', 'white', sq);
+    moverEls = puzzle.movers.map((m, i) => {
+      const el = makePiece(m.type, 'white', m.sq);
       el.classList.add('movable');
-      el.addEventListener('pointerdown', e => onKnightDown(e, i));
-      el.addEventListener('pointermove', e => onKnightMove(e, i));
-      el.addEventListener('pointerup', e => onKnightUp(e, i));
-      el.addEventListener('pointercancel', () => onKnightCancel(i));
+      el.addEventListener('pointerdown', e => onPieceDown(e, i));
+      el.addEventListener('pointermove', e => onPieceMove(e, i));
+      el.addEventListener('pointerup', e => onPieceUp(e, i));
+      el.addEventListener('pointercancel', () => onPieceCancel(i));
       return el;
     });
     clearMarks();
@@ -145,8 +167,8 @@
     locked = false;
   }
 
-  // Move a knight without the sliding animation.
-  function jumpKnight(el, sq) {
+  // Move a piece without the sliding animation.
+  function jumpPiece(el, sq) {
     el.classList.add('instant');
     placePiece(el, sq);
     void el.offsetWidth; // apply the position before turning the animation back on
@@ -154,30 +176,35 @@
   }
 
   function tryMove(i, sq, dropped) {
-    const knightEl = knightEls[i];
+    const pieceEl = moverEls[i];
+    const from = puzzle.movers[i].sq;
     selected = -1;
     clearMarks();
-    if (sq === null || !knightMoves(i).includes(sq)) {
-      // Not a knight move: slide back (or stay), no sound, not counted.
-      placePiece(knightEl, puzzle.knights[i]);
+    if (sq === null || !moverMoves(i).includes(sq)) {
+      // Not a move that counts: slide back (or stay), no sound, not counted.
+      placePiece(pieceEl, from);
       return;
     }
     locked = true;
-    if (dropped) jumpKnight(knightEl, sq); else placePiece(knightEl, sq);
+    if (dropped) jumpPiece(pieceEl, sq); else placePiece(pieceEl, sq);
 
-    if (puzzle.solutions.some(m => m.from === puzzle.knights[i] && m.to === sq)) {
+    if (puzzle.solutions.some(m => m.from === from && m.to === sq)) {
       solved++; streak++;
       squares[sq].classList.add('good');
-      // outline the forked pieces (pawns only when the fork is on a pawn)
-      const hit = puzzle.others.filter(p => !p.white && F.knightAttacks(sq, p.sq));
-      const big = hit.filter(p => p.type !== 'p');
-      for (const p of big.length >= 2 ? big : hit) squares[p.sq].classList.add('hit');
+      if (!isHanging()) {
+        // outline the forked pieces (pawns only when the fork is on a pawn)
+        const hit = puzzle.others.filter(p => !p.white && F.knightAttacks(sq, p.sq));
+        const big = hit.filter(p => p.type !== 'p');
+        for (const p of big.length >= 2 ? big : hit) squares[p.sq].classList.add('hit');
+      }
       playGood();
       updateStats();
       timer = setTimeout(newPuzzle, GOOD_PAUSE);
     } else {
       streak = 0;
       squares[sq].classList.add('bad');
+      // What's hanging?: outline the black pieces that protect the piece you took (that's what you missed)
+      if (isHanging()) for (const p of H.attackers(allPieces(), sq, false)) squares[p.sq].classList.add('guard');
       const captured = otherEls.find((el, i) => puzzle.others[i].sq === sq);
       if (captured) captured.classList.add('hidden');
       playBad();
@@ -185,7 +212,7 @@
       timer = setTimeout(() => {
         if (captured) captured.classList.remove('hidden');
         clearMarks();
-        placePiece(knightEl, puzzle.knights[i]); // slides back to the start square
+        placePiece(pieceEl, from); // slides back to the start square
         locked = false;
       }, BAD_PAUSE);
     }
@@ -195,58 +222,58 @@
     statsEl.textContent = `Solved ${solved} · Streak ${streak}`;
   }
 
-  // ---------- input: drag, or tap knight then tap square ----------
+  // ---------- input: drag, or tap a piece then tap a square ----------
 
-  function onKnightDown(e, i) {
+  function onPieceDown(e, i) {
     if (locked) return;
-    const knightEl = knightEls[i];
+    const pieceEl = moverEls[i];
     e.preventDefault();
     e.stopPropagation();
     unlockAudio();
-    knightEl.setPointerCapture(e.pointerId);
-    const r = knightEl.getBoundingClientRect();
+    pieceEl.setPointerCapture(e.pointerId);
+    const r = pieceEl.getBoundingClientRect();
     drag = {
       id: e.pointerId, x: e.clientX, y: e.clientY, moved: false,
       offX: e.clientX - (r.left + r.width / 2), offY: e.clientY - (r.top + r.height / 2),
     };
   }
 
-  function onKnightMove(e, i) {
+  function onPieceMove(e, i) {
     if (!drag || e.pointerId !== drag.id) return;
-    const knightEl = knightEls[i];
+    const pieceEl = moverEls[i];
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!drag.moved && Math.hypot(dx, dy) < 6) return;
     if (!drag.moved) {
       drag.moved = true;
-      knightEl.classList.add('dragging');
+      pieceEl.classList.add('dragging');
       clearMarks();
-      squares[puzzle.knights[i]].classList.add('from');
+      squares[puzzle.movers[i].sq].classList.add('from');
     }
     // keep the piece centred under the pointer
-    knightEl.style.transform = `translate(${dx - drag.offX}px, ${dy - drag.offY}px)`;
+    pieceEl.style.transform = `translate(${dx - drag.offX}px, ${dy - drag.offY}px)`;
   }
 
-  function onKnightUp(e, i) {
+  function onPieceUp(e, i) {
     if (!drag || e.pointerId !== drag.id) return;
-    const knightEl = knightEls[i];
+    const pieceEl = moverEls[i];
     const wasDrag = drag.moved;
     drag = null;
-    knightEl.style.transform = '';
-    knightEl.classList.remove('dragging');
+    pieceEl.style.transform = '';
+    pieceEl.classList.remove('dragging');
     if (wasDrag) {
       tryMove(i, squareAt(e.clientX, e.clientY), true);
     } else {
-      selected = selected === i ? -1 : i; // a tap picks this knight up (or puts it down again)
+      selected = selected === i ? -1 : i; // a tap picks this piece up (or puts it down again)
       clearMarks();
-      if (selected >= 0) squares[puzzle.knights[i]].classList.add('from');
+      if (selected >= 0) squares[puzzle.movers[i].sq].classList.add('from');
     }
   }
 
-  function onKnightCancel(i) {
-    const knightEl = knightEls[i];
+  function onPieceCancel(i) {
+    const pieceEl = moverEls[i];
     drag = null;
-    knightEl.style.transform = '';
-    knightEl.classList.remove('dragging');
+    pieceEl.style.transform = '';
+    pieceEl.classList.remove('dragging');
     clearMarks();
   }
 
@@ -324,7 +351,7 @@
   window.ForkTrainer = {
     start,
     get puzzle() { return puzzle; },
-    knightMoves: i => knightMoves(i),
+    moves: i => moverMoves(i),
     get stats() { return { solved, streak }; },
     get locked() { return locked; },
   };
