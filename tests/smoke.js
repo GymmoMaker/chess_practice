@@ -1,5 +1,5 @@
 // Opens the page in a browser, clicks through the menus and plays right and wrong moves
-// in Knight · Basic, Knight · Simple and What's hanging? · Basic. Not a play-test.
+// in Knight · Basic, Knight · Simple and What's hanging? · Basic and Simple. Not a play-test.
 // Run from the repository root: node tests/smoke.js   (needs Playwright + Chromium)
 const path = require('path');
 const { chromium } = require('playwright');
@@ -162,8 +162,17 @@ const { chromium } = require('playwright');
   check(await page.locator('#other-list .choice').count() === 1, "What's hanging? is on the title screen");
   await click('[data-piece="hanging"]');
   check((await page.textContent('#levels-heading')) === "What's hanging?", "What's hanging? levels open");
-  check(await page.locator('#level-list .ready').count() === 1, "What's hanging? basic is ready");
+  check(await page.locator('#level-list .ready').count() === 2, "What's hanging? basic and simple are ready");
   await play('hanging-basic');
+  await play('hanging-simple');
+  // the kings are on the board, and the black king can never be taken
+  await click('[data-level="hanging-simple"]');
+  await page.waitForTimeout(200);
+  const hs = await state();
+  check(hs.puzzle.movers.some(m => m.type === 'k') && hs.puzzle.others.some(p => p.type === 'k'), 'hanging-simple: both kings on the board');
+  const bk = hs.puzzle.others.find(p => p.type === 'k').sq;
+  check(hs.moves.every(list => !list.includes(bk)), 'hanging-simple: the black king is never a capture');
+  await click('#trainer-back');
 
   await browser.close();
   console.log(errors.length ? errors.join('\n') : 'Smoke test passed');

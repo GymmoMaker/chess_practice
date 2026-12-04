@@ -182,5 +182,69 @@ console.log(`Hanging: free piece ${mixText(hangMix)}; taken by ${mixText(takerMi
 check(Math.max(...Object.values(hangMix)) < HN * 0.4, 'hanging: no free-piece type above 40%');
 check(Math.max(...Object.values(takerMix)) < HN * 0.4, 'hanging: no taker type above 40%');
 
-console.log(errors.length ? errors.join('\n') : `Logic test passed (${N} Basic puzzles, ${bank.length} Simple positions, ${SAMPLE} fully rechecked, ${HN} Hanging puzzles)`);
+// --- What's hanging? · Simple (the bank) ---
+// Kings in hanging.js: they attack the squares around them, and a capture may not leave white's king attacked.
+check(H.attackers(pcs('bkg8', 'bnf7'), sq('f7'), false).length === 1, 'black king protects f7');
+// Bishop f2 is pinned to the king on g1 by the queen on c5: taking on g3 leaves the line, taking on e3 stays on it.
+check(H.leavesKingAttacked(pcs('wkg1', 'wbf2', 'bqc5', 'bpg3'), sq('f2'), sq('g3')), 'pinned bishop may not leave the pin line');
+check(!H.leavesKingAttacked(pcs('wkg1', 'wbf2', 'bqc5', 'bpe3'), sq('f2'), sq('e3')), 'pinned bishop may take along the pin line');
+check(!H.leavesKingAttacked(pcs('wnc3', 'bbb5'), sq('c3'), sq('b5')), 'no king (Basic): never "in check"');
+
+const GH = require('../tools/generate-hanging-simple.js');
+const hwin = {};
+new Function('window', fs.readFileSync(require.resolve('../puzzles/hanging-simple.js'), 'utf8'))(hwin);
+const hbank = hwin.HANGING_SIMPLE;
+check(hbank.length >= 300, 'Hanging Simple bank has at least 300 positions');
+check(new Set(hbank.map(e => e.split('|')[0])).size === hbank.length, 'no duplicate Hanging Simple positions');
+const hMix = {}, hTaker = {};
+let notForward = 0;
+for (const entry of hbank) {
+  const [fen] = entry.split('|');
+  const b = C.fromFen(fen);
+  const count = p => b.filter(x => x === p).length;
+  check(count('K') === 1 && count('k') === 1, 'hanging simple: one king each: ' + entry);
+  check(![...b.slice(0, 8), ...b.slice(56)].some(x => x === 'P' || x === 'p'), 'hanging simple: no pawns on the first or last rank: ' + entry);
+  check(!C.inCheck(b, true) && !C.inCheck(b, false), 'hanging simple: nobody in check: ' + entry);
+  const why = Plausible.problems(b);
+  check(!why.length, 'hanging simple: could come from a real game (' + why.join('; ') + '): ' + entry);
+  check(!Plausible.problems(mirror(b)).length, 'hanging simple: mirrored version could come from a real game: ' + entry);
+  b.forEach((x, q) => {
+    if (x && C.isWhite(x) && x !== 'K') check(C.exchangeGain(b, q, false) === 0, 'hanging simple: black cannot win a white piece at the start: ' + entry);
+  });
+  const sols = solutionsOf(entry);
+  const moves = C.legalMoves(b, true, false);
+  check(new Set(sols.map(m => m.to)).size === 1, 'hanging simple: one free piece: ' + entry);
+  for (const { from, to } of sols) {
+    check(moves.some(m => m.from === from && m.to === to && m.captured), 'hanging simple: answer is a legal capture: ' + entry);
+    check(!C.attacked(b, to, false), 'hanging simple: the answer is unprotected: ' + entry);
+  }
+  // every capture of the free piece is an answer; every other capture takes a protected piece
+  for (const m of moves.filter(m => m.captured)) {
+    const answer = sols.some(x => x.from === m.from && x.to === m.to);
+    if (m.to === sols[0].to) check(answer, 'hanging simple: every capture of the free piece counts: ' + entry);
+    else check(C.attacked(b, m.to, false), 'hanging simple: other captures take protected pieces: ' + entry);
+  }
+  // the page's own move rules agree with the engine about which captures are legal
+  const pieces = [];
+  b.forEach((x, q) => { if (x) pieces.push({ sq: q, type: x.toLowerCase(), white: C.isWhite(x) }); });
+  const pageCaps = pieces.filter(p => p.white).flatMap(p => H.attacks(p, pieces)
+    .filter(t => pieces.some(o => !o.white && o.type !== 'k' && o.sq === t) && !H.leavesKingAttacked(pieces, p.sq, t))
+    .map(t => p.sq + '-' + t)).sort().join();
+  check(pageCaps === moves.filter(m => m.captured).map(m => m.from + '-' + m.to).sort().join(), 'hanging simple: page and engine agree on captures: ' + entry);
+  if (!GH.isForward(sols[0])) notForward++;
+  hMix[b[sols[0].to]] = (hMix[b[sols[0].to]] || 0) + 1;
+  for (const m of sols) hTaker[b[m.from]] = (hTaker[b[m.from]] || 0) + 1;
+}
+console.log(`Hanging Simple: free piece ${mixText(hMix)}; taken by ${mixText(hTaker)}; ${notForward} backward/sideways`);
+check(notForward >= Math.floor(GH.BACK_SHARE * hbank.length) - 2, `hanging simple: at least ${GH.BACK_SHARE * 100}% backward or sideways captures (${notForward} of ${hbank.length})`);
+check(Math.max(...Object.values(hMix)) < hbank.length * 0.4, 'hanging simple: no free-piece type above 40%');
+const HSAMPLE = 20;
+for (let i = 0; i < HSAMPLE; i++) {
+  const entry = hbank[Math.floor(Math.random() * hbank.length)];
+  const again = GH.check(C.fromFen(entry.split('|')[0]), solutionsOf(entry)[0].to);
+  const names = again && again.map(m => C.squareName(m.from) + '-' + C.squareName(m.to)).sort().join();
+  check(names === entry.split('|')[1].split(',').sort().join(), 'hanging simple: full recheck agrees: ' + entry);
+}
+
+console.log(errors.length ? errors.join('\n') : `Logic test passed (${N} Basic puzzles, ${bank.length} Simple positions, ${SAMPLE} fully rechecked, ${HN} Hanging puzzles, ${hbank.length} Hanging Simple positions)`);
 process.exit(errors.length ? 1 : 0);

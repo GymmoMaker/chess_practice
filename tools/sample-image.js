@@ -1,7 +1,8 @@
 // Draw a few random positions from the Knight · Simple bank (or a generator output file) as one PNG,
 // to show the player before pushing. Unmirrored, with the answer under each board. Needs Playwright.
 //   node tools/sample-image.js OUT.png [COUNT=12] [SEED=1] [FILE]
-// FILE = hanging-basic draws freshly made "What's hanging?" · Basic puzzles instead.
+// FILE = hanging-basic draws freshly made "What's hanging?" · Basic puzzles instead;
+// FILE = hanging-simple draws the What's hanging? · Simple bank (a FILE path with "hanging" in its name too).
 'use strict';
 
 const fs = require('fs');
@@ -31,8 +32,15 @@ function hangingLines(n) {
   return out;
 }
 
+const hangingBank = file && file !== 'hanging-basic' && file.includes('hanging');
+
 function load() {
   if (file === 'hanging-basic') return hangingLines(Number(count));
+  if (file === 'hanging-simple') {
+    const win = {};
+    new Function('window', fs.readFileSync(path.join(repo, 'puzzles', 'hanging-simple.js'), 'utf8'))(win);
+    return win.HANGING_SIMPLE;
+  }
   if (file) return fs.readFileSync(file, 'utf8').trim().split('\n');
   const win = {};
   new Function('window', fs.readFileSync(path.join(repo, 'puzzles', 'knight-simple.js'), 'utf8'))(win);
@@ -65,6 +73,9 @@ for (const i of picks) {
   let caption;
   if (file === 'hanging-basic') {
     caption = `#${i + 1} · answer: ${sols} · trap: ${lines[i].split('|')[2]}`;
+  } else if (hangingBank) {
+    const b = C.fromFen(fen);
+    caption = `#${i + 1} · answer: ` + sols.split(',').map(m => b[C.squareIndex(m.slice(0, 2))].replace('P', '') + m.slice(0, 2) + 'x' + m.slice(3, 5)).join(' or ');
   } else {
     const back = Number(sols[4]) < Number(sols[1]) ? ' (backward)' : '';
     const two = (fen.match(/N/g) || []).length === 2 ? ' · 2 knights' : '';

@@ -92,15 +92,16 @@
     };
   }
 
-  // Simple: real-looking positions from the ready-made bank in puzzles/knight-simple.js.
-  // Each entry is "board in FEN notation|winning knight moves" (e.g. "d3-e5"). Half the time the board is
+  // Simple: real-looking positions from a ready-made bank (puzzles/knight-simple.js, puzzles/hanging-simple.js).
+  // Each entry is "board in FEN notation|winning moves" (e.g. "d3-e5"). Half the time the board is
   // mirrored left-to-right, which keeps it a legal position and doubles the variety.
-  let lastSimple = -1;
-  function simplePuzzle() {
-    const bank = window.KNIGHT_SIMPLE;
+  // Returns every piece and the solutions; the caller says which white pieces can be moved.
+  const lastPicked = {};
+  function fromBank(name) {
+    const bank = window[name];
     let i;
-    do { i = Math.floor(Math.random() * bank.length); } while (bank.length > 1 && i === lastSimple);
-    lastSimple = i;
+    do { i = Math.floor(Math.random() * bank.length); } while (bank.length > 1 && i === lastPicked[name]);
+    lastPicked[name] = i;
     const [fen, sols] = bank[i].split('|');
     const flip = Math.random() < 0.5;
     const fix = sq => (flip ? (sq & ~7) | (7 - (sq % 8)) : sq);
@@ -113,12 +114,24 @@
         f++;
       }
     });
-    const knights = pieces.filter(p => p.white && p.type === 'n');
     const square = n => fix(n.charCodeAt(0) - 97 + (Number(n[1]) - 1) * 8);
+    return { pieces, solutions: sols.split(',').map(m => ({ from: square(m.slice(0, 2)), to: square(m.slice(3, 5)) })) };
+  }
+
+  // Knight · Simple: only the white knights can be moved.
+  function simplePuzzle() {
+    const { pieces, solutions } = fromBank('KNIGHT_SIMPLE');
+    const knights = pieces.filter(p => p.white && p.type === 'n');
+    return { movers: knights.map(p => ({ sq: p.sq, type: 'n' })), others: pieces.filter(p => !knights.includes(p)), solutions };
+  }
+
+  // What's hanging? · Simple: every white piece (the king too) can be moved.
+  function hangingSimplePuzzle() {
+    const { pieces, solutions } = fromBank('HANGING_SIMPLE');
     return {
-      movers: knights.map(p => ({ sq: p.sq, type: 'n' })),
-      others: pieces.filter(p => !knights.includes(p)),
-      solutions: sols.split(',').map(m => ({ from: square(m.slice(0, 2)), to: square(m.slice(3, 5)) })),
+      movers: pieces.filter(p => p.white).map(p => ({ sq: p.sq, type: p.type })),
+      others: pieces.filter(p => !p.white),
+      solutions,
     };
   }
 
@@ -133,18 +146,24 @@
     };
   }
 
-  const SOURCES = { 'knight-basic': basicPuzzle, 'knight-simple': simplePuzzle, 'hanging-basic': hangingPuzzle };
+  const SOURCES = {
+    'knight-basic': basicPuzzle, 'knight-simple': simplePuzzle,
+    'hanging-basic': hangingPuzzle, 'hanging-simple': hangingSimplePuzzle,
+  };
   const isHanging = () => mode.startsWith('hanging');
 
   const allPieces = () => puzzle.movers.map(m => ({ ...m, white: true })).concat(puzzle.others);
 
   // Squares piece number i may move to. Fork trainers: knight jumps, not onto its own pieces.
-  // What's hanging?: only captures count, so only squares with a black piece it attacks.
+  // What's hanging?: only captures count, so only squares with a black piece it attacks; never the black king,
+  // and never a capture that leaves white's own king in check (as in a real game, the piece just slides back).
   function moverMoves(i = 0) {
     const m = puzzle.movers[i];
     if (isHanging()) {
       const pieces = allPieces();
-      return H.attacks({ ...m, white: true }, pieces).filter(sq => pieces.some(p => !p.white && p.sq === sq));
+      return H.attacks({ ...m, white: true }, pieces)
+        .filter(sq => pieces.some(p => !p.white && p.type !== 'k' && p.sq === sq))
+        .filter(sq => !H.leavesKingAttacked(pieces, m.sq, sq));
     }
     const own = sq => puzzle.movers.some(k => k.sq === sq) || puzzle.others.some(p => p.white && p.sq === sq);
     return F.knightTargets(m.sq).filter(sq => !own(sq));

@@ -1,6 +1,7 @@
 // Puzzle logic for "What's hanging?" · Basic. No page code here, so Node can load it for tests.
 // Squares are numbers 0..63 like in fork.js: file = sq % 8 (0 = a), rank = floor(sq / 8) (0 = rank 1).
-// A piece is { sq, type, white }; types: p pawn, n knight, b bishop, r rook, q queen (no kings in Basic).
+// A piece is { sq, type, white }; types: p pawn, n knight, b bishop, r rook, q queen, k king (kings only in Simple,
+// whose positions come from puzzles/hanging-simple.js; Basic has none).
 //
 // The puzzle: a few white and black pieces. Exactly one black piece is hanging: a white piece attacks it
 // and no black piece protects it. Take it with any white piece that attacks it.
@@ -11,6 +12,7 @@
 
   const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9 };
   const JUMPS = [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]];
+  const STEPS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
   const RAYS = { r: [[1, 0], [-1, 0], [0, 1], [0, -1]], b: [[1, 1], [1, -1], [-1, 1], [-1, -1]] };
   RAYS.q = RAYS.r.concat(RAYS.b);
   const at = (f, r) => (f >= 0 && f < 8 && r >= 0 && r < 8 ? r * 8 + f : -1);
@@ -22,8 +24,8 @@
     if (p.type === 'p') {
       const dr = p.white ? 1 : -1; // pawns capture diagonally forwards
       for (const df of [-1, 1]) { const s = at(f + df, r + dr); if (s >= 0) out.push(s); }
-    } else if (p.type === 'n') {
-      for (const [df, dr] of JUMPS) { const s = at(f + df, r + dr); if (s >= 0) out.push(s); }
+    } else if (p.type === 'n' || p.type === 'k') {
+      for (const [df, dr] of p.type === 'n' ? JUMPS : STEPS) { const s = at(f + df, r + dr); if (s >= 0) out.push(s); }
     } else {
       for (const [df, dr] of RAYS[p.type]) {
         for (let k = 1; ; k++) {
@@ -57,6 +59,13 @@
 
   const capture = (pieces, from, to) =>
     pieces.filter(p => p.sq !== to).map(p => (p.sq === from ? { ...p, sq: to } : p));
+
+  // Would white's king be attacked after white plays from→to? (false when there's no white king, as in Basic)
+  function leavesKingAttacked(pieces, from, to) {
+    const after = capture(pieces, from, to);
+    const king = after.find(p => p.white && p.type === 'k');
+    return !!king && attackers(after, king.sq, false).length > 0;
+  }
 
   // Does black attack any white piece? (Then white would have to think about saving it.)
   const blackThreatens = pieces => captures(pieces, false).length > 0;
@@ -136,7 +145,7 @@
     }
   }
 
-  const api = { VALUE, attacks, attackers, captures, analyse, generatePuzzle };
+  const api = { VALUE, attacks, attackers, captures, leavesKingAttacked, analyse, generatePuzzle };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Hanging = api;
 })(this);

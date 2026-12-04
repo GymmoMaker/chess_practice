@@ -5,7 +5,7 @@ A tiny, distraction-free trainer for basic chess "seeing" skills. The title scre
 - **Forks**: six pieces (pawn, knight, bishop, rook, queen, king), each with Basic, Simple and Advanced levels.
 - **Free pieces**: **What's hanging?**, spotting a black piece you can simply take.
 
-So far **Knight Forks · Basic**, **Knight Forks · Simple** and **What's hanging? · Basic** are playable; the rest say "Coming soon".
+So far **Knight Forks · Basic**, **Knight Forks · Simple**, **What's hanging? · Basic** and **What's hanging? · Simple** are playable; the rest say "Coming soon".
 
 ## Knight Forks · Basic
 
@@ -32,6 +32,16 @@ A few white and black pieces (no kings). Exactly one black piece is hanging: one
 - Each side has at most the pieces it starts with (one queen, two rooks, two knights, two bishops on different colours).
 - The mix is balanced: the free piece and the piece that takes it vary (pawn, knight, bishop, rook, sometimes the queen).
 
+## What's hanging? · Simple
+
+Real-looking, legal positions with kings and pawns, checked the same way as Knight · Simple (could it have come from a real game?). Exactly one black piece is unprotected and can be taken; take it with any piece that wins it.
+
+- Every other capture takes a protected piece, and at least one of them loses material (a trap). A wrong capture outlines the protectors in red.
+- Black has no threats and can't win any of your pieces, so the puzzle is only about spotting the free piece.
+- No other move wins anything. A capture that would leave your own king in check isn't a move: the piece slides back.
+- At least 30% of captures go backwards or sideways (a black piece that came into your half), and the free piece and the taker vary.
+- Positions come from a ready-made bank (`puzzles/hanging-simple.js`, made by `tools/generate-hanging-simple.js`), mirrored half the time. Background: `docs/decisions.md`.
+
 ## Play
 
 Open `index.html` in a modern browser. No installation, build step, or server is needed. The latest preview is also published to GitHub Pages whenever the `preview` branch changes.
@@ -49,7 +59,7 @@ chess_practice/
 ├── pieces/     # Piece images (see pieces/LICENSE.md)
 ├── menu.js      # Title and level screens
 ├── hanging.js   # What's hanging?: attacks, protection, puzzle generator
-├── puzzles/     # Ready-made positions for Knight · Simple
+├── puzzles/     # Ready-made positions for Knight · Simple and What's hanging? · Simple
 ├── tools/       # Chess engine, real-game checks, generator, audit and sample image (Node only)
 ├── docs/        # Design decisions
 ├── fork.js      # Fork puzzle logic: knight moves, fork check, puzzle generator
