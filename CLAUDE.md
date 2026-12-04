@@ -127,6 +127,7 @@ Version number: `VERSION` in `fork.js`, shown at the bottom of the page. Raise i
 - Player approved v0.6–v0.9 (merged to main).
 - Player wanted a non-fork exercise next (king forks etc. less relevant) and picked "What's hanging?"; a mixed mode only once more modes exist. Built What's hanging? · Basic; title became "Chess Practice". (v0.10)
 - Player liked v0.10 ("almost perfect"); taken pieces must disappear like in online chess, not stay under the taking piece. (v0.11)
+- Player approved v0.10–v0.11 (merged to main) and asked for What's hanging? · Simple next.
 
 ## Testing checklist
 
