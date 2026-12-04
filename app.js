@@ -9,6 +9,7 @@
   const pieceImage = (type, color) => `pieces/${color === 'white' ? 'w' : 'b'}${type.toUpperCase()}.svg`;
   const GOOD_PAUSE = 850;  // ms to show a correct fork before the next puzzle
   const BAD_PAUSE = 650;   // ms to show a wrong move before resetting
+  const SLIDE = 180;       // ms a piece takes to slide to a square (matches style.css)
 
   const board = document.getElementById('board');
   const statsEl = document.getElementById('stats');
@@ -187,6 +188,14 @@
     }
     locked = true;
     if (dropped) jumpPiece(pieceEl, sq); else placePiece(pieceEl, sq);
+    // A taken piece leaves the board the moment the taking piece lands, as in online chess:
+    // straight away after a drag, at the end of the slide after a tap.
+    const captured = otherEls.find((el, k) => puzzle.others[k].sq === sq);
+    let captureTimer = null;
+    if (captured) {
+      if (dropped) captured.classList.add('captured');
+      else captureTimer = setTimeout(() => captured.classList.add('captured'), SLIDE);
+    }
 
     if (puzzle.solutions.some(m => m.from === from && m.to === sq)) {
       solved++; streak++;
@@ -205,12 +214,11 @@
       squares[sq].classList.add('bad');
       // What's hanging?: outline the black pieces that protect the piece you took (that's what you missed)
       if (isHanging()) for (const p of H.attackers(allPieces(), sq, false)) squares[p.sq].classList.add('guard');
-      const captured = otherEls.find((el, i) => puzzle.others[i].sq === sq);
-      if (captured) captured.classList.add('hidden');
       playBad();
       updateStats();
       timer = setTimeout(() => {
-        if (captured) captured.classList.remove('hidden');
+        clearTimeout(captureTimer);
+        if (captured) captured.classList.remove('captured'); // the taken piece comes back with the reset
         clearMarks();
         placePiece(pieceEl, from); // slides back to the start square
         locked = false;

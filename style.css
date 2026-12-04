@@ -148,7 +148,7 @@ html, body {
 .piece.movable { pointer-events: auto; cursor: grab; z-index: 2; } /* the white pieces you can move */
 .piece.dragging { cursor: grabbing; z-index: 5; transition: none; }
 .piece.instant { transition: none; }
-.piece.hidden { opacity: 0; }
+.piece.captured { visibility: hidden; } /* taken: gone at once, no fade */
 
 #bar {
   width: var(--size);

@@ -53,6 +53,9 @@ const { chromium } = require('playwright');
     };
   });
 
+  // Black pieces still showing on the board (a taken piece must disappear, like in online chess).
+  const visibleBlack = () => page.locator('.piece.black').evaluateAll(els => els.filter(e => getComputedStyle(e).visibility !== 'hidden').length);
+
   async function play(level) {
     await click(`[data-level="${level}"]`);
     await page.waitForTimeout(200);
@@ -74,11 +77,15 @@ const { chromium } = require('playwright');
     if (wrong) {
       await drag(wrong.from, wrong.to);
       check(await page.locator('.sq.bad').count() === 1, level + ': wrong move is marked red');
-      if (level.startsWith('hanging')) check(await page.locator('.sq.guard').count() >= 1, level + ': protectors of a wrong capture are outlined');
+      if (level.startsWith('hanging')) {
+        check(await page.locator('.sq.guard').count() >= 1, level + ': protectors of a wrong capture are outlined');
+        check(await visibleBlack() === s.puzzle.others.length - 1, level + ': a wrongly taken piece disappears');
+      }
       await page.waitForTimeout(900);
       const after = await state();
       check(JSON.stringify(after.puzzle) === JSON.stringify(s.puzzle), level + ': same puzzle after a wrong move');
       check(after.stats.solved === 0, level + ': wrong move not counted');
+      check(await visibleBlack() === s.puzzle.others.filter(p => !p.white).length, level + ': taken piece comes back after a wrong move');
     }
 
     // dropping on a square the piece can't reach (or its own piece; in What's hanging? any non-capture): ignored
@@ -92,6 +99,7 @@ const { chromium } = require('playwright');
     s = await state();
     await drag(s.puzzle.solutions[0].from, s.puzzle.solutions[0].to);
     check(await page.locator('.sq.good').count() === 1, level + ': solution square is marked green');
+    if (level.startsWith('hanging')) check(await visibleBlack() === s.puzzle.others.length - 1, level + ': the taken piece disappears at once (drag)');
     if (level.startsWith('knight')) check(await page.locator('.sq.hit').count() >= 2, level + ': forked pieces are outlined');
     await page.waitForTimeout(1100);
     let after = await state();
@@ -103,6 +111,10 @@ const { chromium } = require('playwright');
     const k = centre(s.puzzle.solutions[0].from), g = centre(s.puzzle.solutions[0].to);
     await page.mouse.click(k.x, k.y);
     await page.mouse.click(g.x, g.y);
+    if (level.startsWith('hanging')) {
+      await page.waitForTimeout(400); // after the slide, before the next puzzle
+      check(await visibleBlack() === s.puzzle.others.length - 1, level + ': the taken piece disappears after the slide (tap)');
+    }
     await page.waitForTimeout(1100);
     after = await state();
     check(after.stats.solved === 2, level + ': tap-tap move works');

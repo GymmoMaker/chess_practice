@@ -32,6 +32,7 @@ Logic in `hanging.js` (pure, Node-loadable). Same spirit as Knight · Basic: not
 - Each side at most its starting pieces (1Q, 2R, 2N, 2B on different colours). White pawns ranks 2-6, black ranks 3-7.
 - Mix balanced by picking the taker type and the hanging type first (`TAKER_MIX`, `HANGING_MIX`); `tests/logic.js` checks no type is above 40%. A hanging black queen stays rare (a black queen nearly always attacks something white).
 - Only captures count as moves; dragging to an empty square slides back silently.
+- A taken piece disappears the moment the taking piece lands, like online chess (v0.11; before, the taker sat on top of it until the next puzzle): at once after a drag, after the slide (`SLIDE`) after a tap. After a wrong capture it comes back with the reset.
 - Sample picture: `node tools/sample-image.js OUT.png 12 SEED hanging-basic`.
 - Next step (if the player approves Basic): Simple = realistic legal positions from a bank, using the lessons below and `tools/plausible.js`.
 
@@ -125,6 +126,7 @@ Version number: `VERSION` in `fork.js`, shown at the bottom of the page. Raise i
 - Player noticed every fork moved the knight forwards and every position had one white knight; asked for backward forks and two knights, as in real games. Both white knights are movable. (v0.9)
 - Player approved v0.6–v0.9 (merged to main).
 - Player wanted a non-fork exercise next (king forks etc. less relevant) and picked "What's hanging?"; a mixed mode only once more modes exist. Built What's hanging? · Basic; title became "Chess Practice". (v0.10)
+- Player liked v0.10 ("almost perfect"); taken pieces must disappear like in online chess, not stay under the taking piece. (v0.11)
 
 ## Testing checklist
 
